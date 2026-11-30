@@ -20,7 +20,7 @@ Route::post('/login', function (Request $request) {
         ->route('login')
         ->withInput($request->only('email'))
         ->withErrors([
-            'login' => 'Username atau password salah',
+            'login' => 'Email atau password salah',
         ]);
 })->name('login.attempt');
 // =========================================================================
