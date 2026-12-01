@@ -25,8 +25,9 @@ class LoginPageTest extends TestCase
         $response->assertSee(route('login.attempt'), false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
-        $response->assertSee('Login dengan Google');
-        $response->assertSee('Daftar di sini');
+        $response->assertDontSee('Login dengan Google');
+        $response->assertDontSee('Belum punya akun?');
+        $response->assertDontSee('Daftar di sini');
     }
 
     public function test_stub_post_login_kembali_dengan_error_login_dan_menjaga_old_email(): void

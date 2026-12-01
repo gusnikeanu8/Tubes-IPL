@@ -87,9 +87,6 @@
                         </x-button>
                     </div>
                 </form>
-
-                {{-- Hapus baris @include ini jika tim memutuskan tidak menyediakan login Google dan pendaftaran mandiri. --}}
-                @include('auth.partials.alternative-actions')
             </div>
         </div>
     </div>
