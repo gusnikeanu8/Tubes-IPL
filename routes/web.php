@@ -1,28 +1,31 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DashboardController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// =========================================================================
-// STUB FRONTEND: hanya untuk pratinjau halaman login (menggantikan welcome).
-// Hapus seluruh blok ini dan ganti dengan controller autentikasi backend.
-// =========================================================================
 Route::get('/', function () {
-    return redirect()->route('login');
+    return Auth::check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
 });
 
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'authenticate'])->name('login.attempt');
+});
 
-Route::post('/login', function (Request $request) {
-    return redirect()
-        ->route('login')
-        ->withInput($request->only('email'))
-        ->withErrors([
-            'login' => 'Email atau password salah',
-        ]);
-})->name('login.attempt');
-// =========================================================================
-// AKHIR STUB FRONTEND
-// =========================================================================
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [DashboardController::class, 'redirect'])->name('dashboard');
+    Route::get('/dashboard/hrd', [DashboardController::class, 'show'])
+        ->middleware('role:hrd')
+        ->name('dashboard.hrd');
+    Route::get('/dashboard/keuangan', [DashboardController::class, 'show'])
+        ->middleware('role:keuangan')
+        ->name('dashboard.keuangan');
+    Route::get('/dashboard/pensiunan', [DashboardController::class, 'show'])
+        ->middleware('role:pensiunan')
+        ->name('dashboard.pensiunan');
+});
