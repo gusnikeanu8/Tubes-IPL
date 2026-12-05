@@ -29,3 +29,5 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:pensiunan')
         ->name('dashboard.pensiunan');
 });
+
+require __DIR__.'/frontend_preview.php';
