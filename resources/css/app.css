@@ -1,3 +1,5 @@
+@import './dashboard.css';
+
 /* ==========================================================================
    1. Token Palet & Variabel Bootstrap
    ========================================================================== */
@@ -14,6 +16,10 @@
     --color-pure-white-rgb: 255, 255, 255;
     --color-error: #C62828;
     --color-error-rgb: 198, 40, 40;
+    --color-success: #15803D;
+    --color-success-rgb: 21, 128, 61;
+    --color-surface-bg: #F7F9FC;
+    --color-sidebar-dark: #162364;
 
     /* Warna merek resmi logo Google (pengecualian fungsional aset merek) */
     --color-google-blue: #4285F4;

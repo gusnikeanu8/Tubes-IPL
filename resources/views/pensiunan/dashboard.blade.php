@@ -1,0 +1,410 @@
+@php
+    use App\Services\PensiunanPortalService;
+
+    $namaPensiunan = $pensiunan?->nama ?? auth()->user()->nama;
+    $statusKepesertaan = $pensiunan?->status ?? 'Belum Terdaftar';
+    $statusKepesertaanSlug = strtolower($statusKepesertaan) === 'aktif' ? 'aktif' : 'menunggu';
+    $jumlahHistori = $ringkasanPembayaran['count_total'] ?? 0;
+
+    $masaKerjaBulat = $perhitunganTerbaru?->masa_kerja_bulat ?? ($estimasiMasaKerja['tahun_bulat'] ?? null);
+    $masaKerjaBulan = $perhitunganTerbaru?->masa_kerja ?? ($estimasiMasaKerja['total_bulan'] ?? null);
+
+    $totalUpah = $perhitunganTerbaru?->total_upah ?? $gaji?->total;
+    $statusTerakhirSlug = $pembayaranTerakhir ? strtolower($pembayaranTerakhir->status) : 'belum';
+    $pembayaranBerhasil = ($pembayaranTerakhir?->status ?? '') === 'Berhasil';
+@endphp
+
+@extends('layouts.app')
+
+@section('title', 'Dashboard Pensiunan - JM RetirePlan')
+
+@section('sidebar')
+    @include('pensiunan.partials.sidebar', [
+        'activeMenu' => 'dashboard',
+        'namaPensiunan' => $namaPensiunan,
+        'jumlahHistori' => $jumlahHistori,
+    ])
+@endsection
+
+@section('content')
+    <div data-histori-page>
+        <header class="dash-header" id="ringkasan">
+            <div>
+                <h1 class="dash-greeting">Selamat datang, {{ $namaPensiunan }}</h1>
+                <p class="dash-subtitle">
+                    @if ($pensiunan)
+                        NIP {{ $pensiunan->nip }} · {{ $gaji?->jabatan ?? 'Peserta Pensiunan' }} (Gol. {{ $pensiunan->golongan }})
+                    @else
+                        Akun Anda belum terhubung dengan data kepesertaan pensiunan
+                    @endif
+                </p>
+            </div>
+
+            <div class="dash-header-actions no-print">
+                <span class="status-pill status-pill--{{ $statusKepesertaanSlug }} py-2 px-3">
+                    Status Kepesertaan: {{ $statusKepesertaan }}
+                </span>
+                <button type="button" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.65rem;" onclick="window.print()">
+                    <x-icon name="printer" :size="18" />
+                    <span>Cetak Ringkasan</span>
+                </button>
+            </div>
+        </header>
+
+        @if (! $pensiunan)
+            <div class="alert alert-warning d-flex align-items-start gap-2 mb-4" role="alert">
+                <x-icon name="alert-circle" :size="20" class="flex-shrink-0 mt-1" />
+                <div>
+                    <strong>Data Kepesertaan Belum Terhubung</strong>
+                    <div class="small">
+                        Akun pengguna <strong>{{ auth()->user()->email }}</strong> belum tertaut dengan data pensiunan pada sistem. Silakan hubungi bagian HRD untuk melengkapi tautan NIP Anda.
+                    </div>
+                </div>
+            </div>
+        @else
+            {{-- Baris 1: Hero Hak Pensiun + Kartu Rekening Terdaftar --}}
+            <section class="row g-3 mb-4" aria-label="Ringkasan hak dan rekening pensiunan">
+                <div class="col-12 col-lg-7">
+                    <article class="pension-hero-card">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                <span class="calc-preview-badge">Total Hak Dana Pensiun</span>
+                                <span class="small opacity-75">
+                                    {{ $masaKerjaBulat !== null ? "Masa Kerja {$masaKerjaBulat} Tahun" : 'Masa kerja belum tersedia' }}
+                                </span>
+                            </div>
+
+                            @if ($perhitunganTerbaru)
+                                <div class="calc-total-amount mb-2" style="font-size: clamp(1.75rem, 2.8vw, 2.35rem);">
+                                    {{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->total) }}
+                                </div>
+
+                                <div class="pension-split-bar mb-2" role="img" aria-label="Proporsi UP {{ $proporsi['up_persen'] }}% dan UPMK {{ $proporsi['upmk_persen'] }}%">
+                                    <div class="pension-split-up" style="width: {{ $proporsi['up_persen'] }}%;"></div>
+                                    <div class="pension-split-upmk" style="width: {{ $proporsi['upmk_persen'] }}%;"></div>
+                                </div>
+
+                                <div class="d-flex flex-wrap justify-content-between gap-2 small opacity-90 mb-3">
+                                    <span>● UP ({{ $proporsi['up_persen'] }}%): <strong>{{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->up) }}</strong></span>
+                                    <span>● UPMK ({{ $proporsi['upmk_persen'] }}%): <strong>{{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->upmk) }}</strong></span>
+                                </div>
+                            @else
+                                <div class="calc-total-amount mb-2" style="font-size: clamp(1.5rem, 2.4vw, 2rem);">
+                                    Belum Dihitung
+                                </div>
+                                <p class="small opacity-75 mb-3">
+                                    Perhitungan dana pensiun (UP &amp; UPMK) belum dicatat oleh Divisi Keuangan untuk NIP {{ $pensiunan->nip }}.
+                                </p>
+                            @endif
+                        </div>
+
+                        <div class="pension-stepper" aria-label="Tahapan pencatatan dana pensiun">
+                            <div class="pension-step is-done">
+                                <span class="pension-step-dot">✓</span>
+                                <div>
+                                    <div class="pension-step-title">Data HRD</div>
+                                    <div class="pension-step-sub">Status: {{ $pensiunan->status }}</div>
+                                </div>
+                            </div>
+
+                            <div class="pension-step {{ $perhitunganTerbaru ? 'is-done' : '' }}">
+                                <span class="pension-step-dot">{{ $perhitunganTerbaru ? '✓' : '2' }}</span>
+                                <div>
+                                    <div class="pension-step-title">Hitung UP &amp; UPMK</div>
+                                    <div class="pension-step-sub">
+                                        {{ $perhitunganTerbaru ? PensiunanPortalService::formatTanggal($perhitunganTerbaru->tanggal) : 'Menunggu perhitungan' }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pension-step {{ $pembayaranBerhasil ? 'is-done' : '' }}">
+                                <span class="pension-step-dot">{{ $pembayaranBerhasil ? '✓' : '3' }}</span>
+                                <div>
+                                    <div class="pension-step-title">Catatan Pembayaran</div>
+                                    <div class="pension-step-sub">
+                                        {{ $pembayaranTerakhir ? $pembayaranTerakhir->status . ' · ' . PensiunanPortalService::formatTanggal($pembayaranTerakhir->tanggal) : 'Belum tercatat' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-12 col-lg-5">
+                    <div class="dash-panel d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="dash-panel-header mb-3">
+                                <h2 class="dash-panel-title">
+                                    <x-icon name="credit-card" :size="19" />
+                                    <span>Rekening Bank Terdaftar</span>
+                                </h2>
+                                <span class="dash-panel-chip">
+                                    {{ $pensiunan->nomor_rekening ? 'Terdaftar' : 'Belum Lengkap' }}
+                                </span>
+                            </div>
+
+                            <div class="payout-bank-card mb-3">
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <span class="payout-bank-chip" aria-hidden="true"></span>
+                                    <span class="small fw-semibold opacity-90">{{ $pensiunan->nama_bank ?? 'Bank Belum Diisi' }}</span>
+                                </div>
+
+                                <div class="small opacity-75">Nomor Rekening</div>
+                                <div class="payout-account-number mb-3">{{ $pensiunan->nomor_rekening ?? '-' }}</div>
+
+                                <div class="d-flex justify-content-between align-items-end gap-2">
+                                    <div class="min-w-0">
+                                        <div class="small opacity-75">Pemilik Rekening</div>
+                                        <div class="fw-bold text-truncate">{{ $pensiunan->nama_pemilik_rekening ?? $pensiunan->nama }}</div>
+                                    </div>
+                                    <span class="calc-preview-badge flex-shrink-0">Arsip HRD</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="small text-muted mb-0">
+                            Informasi rekening ini tercatat pada data HRD sebagai acuan pencatatan pembayaran oleh Divisi Keuangan. Hubungi HRD bila terdapat perubahan rekening.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Baris 2: 3 Kartu Ringkas Kepegawaian --}}
+            <section class="row g-3 mb-4" aria-label="Ringkasan informasi pensiunan">
+                <div class="col-12 col-md-4">
+                    <article class="kpi-card kpi-card--ocean">
+                        <div>
+                            <div class="kpi-icon-badge kpi-icon-badge--ocean">
+                                <x-icon name="calendar" :size="20" />
+                            </div>
+                            <p class="kpi-label">Masa Kerja Terhitung</p>
+                            <p class="kpi-value mb-1">
+                                {{ $masaKerjaBulat !== null ? $masaKerjaBulat . ' Tahun' : '-' }}
+                            </p>
+                            <p class="kpi-meta kpi-meta--warn mb-0">
+                                @if ($masaKerjaBulan !== null)
+                                    {{ $masaKerjaBulan }} bulan ({{ PensiunanPortalService::formatTanggal($pensiunan->tanggal_masuk) }} – {{ PensiunanPortalService::formatTanggal($pensiunan->tanggal_pensiunan) }})
+                                @else
+                                    Tanggal masuk kerja belum tercatat
+                                @endif
+                            </p>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <article class="kpi-card kpi-card--amber">
+                        <div>
+                            <div class="kpi-icon-badge kpi-icon-badge--amber">
+                                <x-icon name="wallet" :size="20" />
+                            </div>
+                            <p class="kpi-label">Upah Dasar Terakhir</p>
+                            <p class="kpi-value mb-1">
+                                {{ $totalUpah !== null ? PensiunanPortalService::formatRupiah($totalUpah) : 'Belum Tersedia' }}
+                            </p>
+                            <p class="kpi-meta kpi-meta--warn mb-0">
+                                @if ($gaji)
+                                    Pokok {{ PensiunanPortalService::formatRupiah($gaji->pokok) }} + Tunjangan {{ PensiunanPortalService::formatRupiah($gaji->tunjangan) }}
+                                @else
+                                    Data gaji pensiun belum tercatat
+                                @endif
+                            </p>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <article class="kpi-card kpi-card--success">
+                        <div>
+                            <div class="kpi-icon-badge kpi-icon-badge--success">
+                                <x-icon name="check-circle" :size="20" />
+                            </div>
+                            <p class="kpi-label">Status Pembayaran Terakhir</p>
+                            <p class="kpi-value mb-1">{{ $pembayaranTerakhir?->status ?? 'Belum Tersedia' }}</p>
+                            <p class="kpi-meta {{ $pembayaranBerhasil ? 'kpi-meta--up' : 'kpi-meta--warn' }} mb-0">
+                                @if ($pembayaranTerakhir)
+                                    {{ $pembayaranTerakhir->no_referensi }} · {{ PensiunanPortalService::formatTanggal($pembayaranTerakhir->tanggal) }}
+                                @else
+                                    Belum ada histori pembayaran tercatat
+                                @endif
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            {{-- Baris 3: Ringkasan Rincian UP/UPMK + Profil Data Pensiunan --}}
+            <section class="row g-3 mb-4" aria-label="Rincian hak dan profil pensiunan">
+                <div class="col-12 col-lg-6" id="rincian-hak">
+                    <div class="dash-panel">
+                        <div class="dash-panel-header">
+                            <h2 class="dash-panel-title">
+                                <x-icon name="calculator" :size="19" />
+                                <span>Rincian Perhitungan Hak Pensiun</span>
+                            </h2>
+                            <a href="{{ route('pensiunan.perhitungan') }}" class="dash-panel-chip text-decoration-none no-print">
+                                Lihat Detail
+                            </a>
+                        </div>
+
+                        @if ($perhitunganTerbaru)
+                            <div class="d-flex flex-column gap-2">
+                                <div class="report-audit-box">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold text-navy">1. Uang Pesangon (UP)</span>
+                                        <span class="fw-bold text-navy">{{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->up) }}</span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        {{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->total_upah) }} × {{ $perhitunganTerbaru->bulan_up }} bulan × faktor {{ number_format((float) $perhitunganTerbaru->faktor_up, 2, '.', '') }}
+                                    </div>
+                                </div>
+
+                                <div class="report-audit-box">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold text-navy">2. Uang Penghargaan Masa Kerja (UPMK)</span>
+                                        <span class="fw-bold text-navy">{{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->upmk) }}</span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        {{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->total_upah) }} × {{ $perhitunganTerbaru->bulan_upmk }} bulan × faktor {{ number_format((float) $perhitunganTerbaru->faktor_upmk, 2, '.', '') }}
+                                    </div>
+                                </div>
+
+                                <div class="dash-highlight-bar mt-1">
+                                    <span>Total Dana Pensiun (UP + UPMK)</span>
+                                    <span class="fs-6 fw-bold text-navy">{{ PensiunanPortalService::formatRupiah($perhitunganTerbaru->total) }}</span>
+                                </div>
+                            </div>
+                        @else
+                            <div class="text-center text-muted py-4">
+                                <p class="mb-2">Hasil perhitungan dana pensiun belum tersedia.</p>
+                                <a href="{{ route('pensiunan.perhitungan') }}" class="btn btn-outline-primary btn-dash-sm no-print">
+                                    Cek Informasi Aturan &amp; Masa Kerja
+                                </a>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6" id="profil-rekening">
+                    <div class="dash-panel">
+                        <div class="dash-panel-header">
+                            <h2 class="dash-panel-title">
+                                <x-icon name="user" :size="19" />
+                                <span>Profil Data Pensiunan</span>
+                            </h2>
+                            <a href="{{ route('pensiunan.profil') }}" class="dash-panel-chip text-decoration-none no-print">
+                                Profil Lengkap
+                            </a>
+                        </div>
+
+                        <div class="payout-breakdown-row">
+                            <span class="text-muted">Nama Lengkap</span>
+                            <span class="fw-bold text-navy">{{ $pensiunan->nama }}</span>
+                        </div>
+                        <div class="payout-breakdown-row">
+                            <span class="text-muted">Golongan / Jabatan</span>
+                            <span class="fw-semibold">{{ $pensiunan->golongan }} · {{ $gaji?->jabatan ?? '-' }}</span>
+                        </div>
+                        <div class="payout-breakdown-row">
+                            <span class="text-muted">Tanggal Mulai Bekerja</span>
+                            <span class="fw-semibold">{{ PensiunanPortalService::formatTanggal($pensiunan->tanggal_masuk) }}</span>
+                        </div>
+                        <div class="payout-breakdown-row">
+                            <span class="text-muted">Tanggal Pensiun</span>
+                            <span class="fw-semibold">{{ PensiunanPortalService::formatTanggal($pensiunan->tanggal_pensiunan) }}</span>
+                        </div>
+                        <div class="payout-breakdown-row border-bottom-0">
+                            <span class="text-muted">Bank &amp; No. Rekening</span>
+                            <span class="fw-semibold">{{ $pensiunan->nama_bank ?? '-' }} · {{ $pensiunan->nomor_rekening ?? '-' }}</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Baris 4: Histori Pembayaran Terbaru --}}
+            <section class="dash-panel" id="riwayat-penerimaan" aria-label="Histori pembayaran dana pensiun">
+                <div class="dash-panel-header">
+                    <h2 class="dash-panel-title">
+                        <x-icon name="history" :size="19" />
+                        <span>Histori Pembayaran Terbaru</span>
+                    </h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="dash-panel-chip">{{ $jumlahHistori }} Transaksi</span>
+                        @if ($jumlahHistori > 0)
+                            <a href="{{ route('pensiunan.histori') }}" class="btn btn-outline-primary btn-dash-sm no-print">
+                                Lihat Semua
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                @if ($historiPembayaran->isEmpty())
+                    <div class="text-center text-muted py-4">
+                        Belum ada histori pembayaran yang tersedia untuk akun Anda.
+                    </div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table dash-table">
+                            <thead>
+                                <tr>
+                                    <th>No. Referensi</th>
+                                    <th>Tanggal</th>
+                                    <th>Rekening Tujuan</th>
+                                    <th>Petugas Keuangan</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Jumlah</th>
+                                    <th class="text-end no-print">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($historiPembayaran->take(5) as $row)
+                                    @php
+                                        $statusSlug = strtolower($row->status);
+                                        $tanggalFmt = PensiunanPortalService::formatTanggal($row->tanggal);
+                                        $jumlahFmt = PensiunanPortalService::formatRupiah($row->jumlah);
+                                        $petugasLabel = $row->keuangan ? "{$row->keuangan->nama} (#{$row->id_keuangan})" : "#{$row->id_keuangan}";
+                                    @endphp
+                                    <tr
+                                        data-report-row
+                                        data-ref="{{ $row->no_referensi }}"
+                                        data-date="{{ $row->tanggal?->format('Y-m-d') }}"
+                                        data-date-label="{{ $tanggalFmt }}"
+                                        data-nip="{{ $pensiunan->nip }}"
+                                        data-nama="{{ $pensiunan->nama }}"
+                                        data-bank="{{ $pensiunan->nama_bank ?? '-' }}"
+                                        data-rek="{{ $pensiunan->nomor_rekening ?? '-' }}"
+                                        data-petugas="{{ $petugasLabel }}"
+                                        data-status="{{ $statusSlug }}"
+                                        data-status-label="{{ $row->status }}"
+                                        data-jumlah-fmt="{{ $jumlahFmt }}"
+                                    >
+                                        <td class="fw-bold text-nowrap">{{ $row->no_referensi }}</td>
+                                        <td class="text-nowrap">{{ $tanggalFmt }}</td>
+                                        <td class="text-nowrap">{{ $pensiunan->nama_bank ?? '-' }} · {{ $pensiunan->nomor_rekening ?? '-' }}</td>
+                                        <td class="text-nowrap">{{ $petugasLabel }}</td>
+                                        <td>
+                                            <span class="status-pill status-pill--{{ $statusSlug }}">{{ $row->status }}</span>
+                                        </td>
+                                        <td class="text-end fw-bold text-nowrap">{{ $jumlahFmt }}</td>
+                                        <td class="text-end no-print text-nowrap">
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button" class="btn btn-outline-primary btn-dash-sm" data-receipt-open>
+                                                    Lihat Slip
+                                                </button>
+                                                <a href="{{ route('pensiunan.histori.show', $row->id_pembayaran) }}" class="btn btn-outline-primary btn-dash-sm">
+                                                    Detail
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+
+            @include('pensiunan.partials.receipt-modal', ['pensiunan' => $pensiunan])
+        @endif
+    </div>
+@endsection
