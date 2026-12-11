@@ -257,5 +257,14 @@
             <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9" />
             <path fill="none" stroke="currentColor" stroke-width="1.9" d="M9.5 4.5v15" />
             @break
+
+        @case('shield-check')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.25 4.75 6.25v5.5c0 4.55 3.08 8.38 7.25 9.5 4.17-1.12 7.25-4.95 7.25-9.5v-5.5L12 3.25Z" />
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 12.25 2 2 4-4.25" />
+            @break
+
+        @case('book-open')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 5.5A2.5 2.5 0 0 1 6 3h4.5c1 0 1.5.5 1.5 1.5V19c0-.8-.7-1.5-1.75-1.5H3.5v-12Zm17 0A2.5 2.5 0 0 0 18 3h-4.5c-1 0-1.5.5-1.5 1.5V19c0-.8.7-1.5 1.75-1.5h6.75v-12Z" />
+            @break
     @endswitch
 </svg>

@@ -9,11 +9,17 @@ use Tests\TestCase;
 class LoginPageTest extends TestCase
 {
     use RefreshDatabase;
-    public function test_halaman_utama_mengarahkan_ke_login(): void
+
+    public function test_halaman_utama_menampilkan_landing_page_dan_tautan_ke_login(): void
     {
         $response = $this->get('/');
 
-        $response->assertRedirect(route('login'));
+        $response->assertStatus(200);
+        $response->assertSee('Sistem Pembayaran Pensiunan Jasa Marga');
+        $response->assertSee('Cek Status Pembayaran');
+        $response->assertSee('Masuk / Login');
+        $response->assertSee('images/hero-pensiunan.png', false);
+        $response->assertSee(route('login'), false);
     }
 
     public function test_halaman_login_dapat_diakses_dan_memuat_elemen_utama(): void
