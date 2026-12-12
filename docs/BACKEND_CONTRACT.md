@@ -149,3 +149,75 @@ Direktori `public/images/` sudah disiapkan dengan `.gitkeep`. Komponen `resource
 - [ ] Validasi server untuk `email` dan `password` mengembalikan pesan error berbahasa Indonesia dan tampil di bawah masing-masing input.
 - [ ] `session()->regenerate()` berjalan saat login berhasil dan rate limiting (`throttle`) aktif pada `POST /login`.
 - [ ] `tests/Feature/LoginPageTest.php` diperbarui/disesuaikan untuk menguji endpoint controller asli (termasuk kredensial valid per peran dan redirect) lalu `php artisan test` lulus seluruhnya.
+
+---
+
+## 9. Kontrak Frontend–Backend: Dashboard HRD & Fitur Lengkap HRD
+
+Modul frontend HRD memakai tema, layout ([layouts/app.blade.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/resources/views/layouts/app.blade.php)), komponen sidebar ([components/app-sidebar.blade.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/resources/views/components/app-sidebar.blade.php)), dan palet warna yang sama dengan modul Divisi Keuangan tanpa menyentuh file controller/route backend.
+
+> **Catatan Simulasi Preview:** Saat ini seluruh rute aksi `POST`/`PATCH`/`DELETE` pada blok `STUB FRONTEND HRD` ([routes/frontend_preview.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/routes/frontend_preview.php)) hanya memvalidasi kelengkapan input dan mengembalikan error bag atau notifikasi flash sukses tanpa mengubah data di array dummy/database. Perubahan data nyata baru terlihat di daftar setelah controller backend dihubungkan ke MySQL.
+
+### A. Kontrak Rute (Preview Sekarang vs Rute Produksi Usulan)
+1. **Rute Produksi yang Sudah Ada di `routes/web.php`:**
+   - `GET /dashboard/hrd` (`dashboard.hrd`) memanggil `DashboardController::show()` yang mengirim `$roleLabel = 'HRD'` dan `$name` ke `resources/views/dashboard.blade.php`, lalu merender `hrd.dashboard`.
+   - `POST /logout` (`logout`).
+2. **Rute Preview Saat Ini (`STUB FRONTEND HRD` di `routes/frontend_preview.php`) & Padanan Rute Produksi Usulan Backend:**
+
+| Rute Preview Aktif | Padanan Nama Rute Produksi Usulan | Method | Keterangan / Parameter |
+| --- | --- | --- | --- |
+| `preview.hrd.dashboard` (`/preview/hrd`) | `dashboard.hrd` *(sudah ada)* | `GET` | Dashboard HRD (`E11`) |
+| `preview.hrd.pensiunan.index` (`/preview/hrd/pensiunan`) | `hrd.pensiunan.index` | `GET` | Query opsional `q`, `status`, `open=tambah` |
+| `preview.hrd.pensiunan.store` (`/preview/hrd/pensiunan`) | `hrd.pensiunan.store` | `POST` | Simpan data baru (`tambahData`) |
+| `preview.hrd.pensiunan.update` (`/preview/hrd/pensiunan/{nip}`) | `hrd.pensiunan.update` | `PATCH` | Edit data pensiunan (`ubahData`), `{nip}` |
+| `preview.hrd.pensiunan.status` (`/preview/hrd/pensiunan/{nip}/status`) | `hrd.pensiunan.status` | `PATCH` | Ubah status baris `Aktif` -> `Pensiun`, `{nip}` |
+| `preview.hrd.pensiunan.destroy` (`/preview/hrd/pensiunan/{nip}`) | `hrd.pensiunan.destroy` | `DELETE` | Hapus data pensiunan, `{nip}` |
+| `preview.hrd.rekening.index` (`/preview/hrd/rekening`) | `hrd.rekening.index` | `GET` | Query opsional `q`, `nip` |
+| `preview.hrd.rekening.update` (`/preview/hrd/rekening/{nip}`) | `hrd.rekening.update` | `PATCH` | Edit rekening pensiunan (`ubahRekening`), `{nip}` |
+| `preview.hrd.verifikasi.index` (`/preview/hrd/verifikasi`) | `hrd.verifikasi.index` *(USULAN C)* | `GET` | Query opsional `status` (`Menunggu`/`Disetujui`/`Ditolak`) |
+| `preview.hrd.verifikasi.decision` (`/preview/hrd/verifikasi/{id}/decision`) | `hrd.verifikasi.decision` *(USULAN C)* | `PATCH` | Field `keputusan`: `disetujui` atau `ditolak`, `{id}` |
+| `preview.hrd.notifikasi.index` (`/preview/hrd/notifikasi`) | `hrd.notifikasi.index` *(USULAN C)* | `GET` | Daftar notifikasi HRD |
+| `preview.hrd.notifikasi.read` (`/preview/hrd/notifikasi/{id}/read`) | `hrd.notifikasi.read` *(USULAN C)* | `PATCH` | Tandai satu notifikasi dibaca, `{id}` |
+| `preview.hrd.notifikasi.read-all` (`/preview/hrd/notifikasi/read-all`) | `hrd.notifikasi.read-all` *(USULAN C)* | `PATCH` | Tandai seluruh notifikasi dibaca |
+
+### B. Kontrak Struktur Data, Error Bag, & Flash Session
+- **Item `pensiunan`:** `nip`, `nama`, `golongan`, `tanggal_pensiunan` (`YYYY-MM-DD` atau `null`), `status` (`"Aktif"` | `"Pensiun"`), `nama_bank`, `nomor_rekening`, `nama_pemilik_rekening`. *(Tidak ada kolom gaji, `NIK`, maupun `Jabatan & Unit Terakhir` di UI HRD.)*
+- **Data Tambahan USULAN `(C)` (belum ada di SQL):**
+  - Item `berkas`: `id`, `nip`, `nama`, `jenis_berkas`, `tanggal_diajukan`, `status` (`"Menunggu"` | `"Disetujui"` | `"Ditolak"`).
+  - Item `notifikasi`: `id`, `judul`, `pesan`, `waktu`, `dibaca` (boolean).
+  - Hitungan yang dikirim ke view & sidebar/lonceng: `$jumlahVerifikasiMenunggu` dan `$jumlahNotifikasiBelumDibaca` (dihitung dari data sumber, bukan ditulis manual).
+- **Error Bag & Auto-Reopen Dialog:**
+  - `tambahData` & `ubahData` (key: `nama`, `nip`, `golongan`, `status`, `tanggal_pensiunan`, `nama_bank`, `nomor_rekening`, `nama_pemilik_rekening`).
+  - `ubahRekening` (key: `nama_bank`, `nomor_rekening`, `nama_pemilik_rekening`).
+  - Saat bag berisi error validasi, dialog terkait otomatis terbuka kembali (`data-open-on-load="true"`) beserta nilai `old(...)`.
+- **Flash Notifikasi (`status` / `success`):** Komponen `<x-hrd-flash-alert />` membaca `session('status') ?? session('success')` dengan teks standar E13 (`"Data pensiunan berhasil ditambahkan"`, `"Data pensiunan berhasil diperbarui"`, `"Status pensiunan berhasil diperbarui"`, `"Data pensiunan berhasil dihapus"`, `"Data rekening berhasil diperbarui"`, `"Berkas berhasil disetujui"`, `"Berkas berhasil ditolak"`).
+
+### C. Pertanyaan Wajib untuk Backend (8 Poin)
+1. **Kebijakan hapus pensiunan (`DELETE hrd.pensiunan.destroy`):** Di SQL saat ini, FK `gaji_pensiun.nip`, `perhitungan_pensiun.nip`, dan `histori_pembayaran.nip` memakai `ON DELETE RESTRICT`. Bagaimana kebijakan ketika pensiunan yang sudah dirujuk tabel tersebut dihapus — ditolak dengan pesan error, cascade, atau soft delete (`deleted_at`)?
+2. **Cara akun `users` pensiunan baru dibuat:** Pada SQL (`PRD.md §5.2`), `pensiunan.id_user` bertipe `BIGINT UNSIGNED NOT NULL UNIQUE` ke `users.id`, sedangkan form Tambah Data sesuai SDD tidak memuat Email/Password. Bagaimana backend mengisi `id_user` serta membuat email & password awal pensiunan?
+3. **Skema database untuk Verifikasi Berkas & Pusat Notifikasi `(C)`:** Kedua tabel/entitas tersebut belum ada di `db_pembayaran_pensiunan.sql` — apakah akan dibuat migrasi tabel baru (`verifikasi_berkas`, `notifikasi_hrd`) beserta kolom persisnya?
+4. **Kewajiban & format data rekening:** Di UI (`E4`), `nama_bank`, `nomor_rekening`, dan `nama_pemilik_rekening` bersifat opsional saat Tambah/Edit Pensiunan. Apakah di server wajib diisi, hanya angka, atau ada validasi panjang digit tertentu?
+5. **Pengubahan NIP:** Pada mode Edit (`E5`), `nip` dibuat `readonly` karena menjadi Primary Key yang dirujuk tabel lain. Konfirmasikan bahwa `nip` memang tidak boleh diubah melalui endpoint `PATCH`.
+6. **Keabsahan nilai status `"Nonaktif"`:** SRS menyebut *"aktif, pensiun, atau status lainnya"*, SDD hanya memakai **`"Aktif"`** dan **`"Pensiun"`**, sementara data awal SQL seluruhnya **`"Aktif"`**. Apakah `"Nonaktif"` perlu didukung atau dibatasi hanya `"Aktif"` & `"Pensiun"`?
+7. **Kolom `tanggal_masuk`:** Kolom `tanggal_masuk` tersedia di SQL (dan dipakai Keuangan untuk menghitung masa kerja), namun tidak ditampilkan di form/tabel HRD (`E4`). Apakah backend mengisi nilai default/null atau perlu ditambahkan input khusus HRD?
+8. **Pengisian `tanggal_pensiunan`:** Di SQL, `tanggal_pensiunan` didefinisikan `DATE NOT NULL`, namun di form UI opsional (`E4`) dan tabel menampilkan `"-"` bila kosong. Apakah diisi manual, otomatis tanggal saat `Ubah Status` → `Pensiun`, atau diubah menjadi nullable di SQL?
+
+### D. Fitur Tambahan `(C)` & Keputusan Default (`E1`–`E15`) — **Butuh Keputusan Tim**
+Seluruh butir berikut **belum tercantum di SRS/SDD/SQL** atau merupakan keputusan sementara frontend, sehingga berstatus **`butuh keputusan tim`**:
+- **Fitur Tambahan Bagian `(C)`:** Halaman **Verifikasi Data**, halaman **Pusat Notifikasi** + lonceng header berlencana, panel **Status Verifikasi Berkas**, panel **Antrean Verifikasi Berkas Baru**, panel **Pensiunan Baru Terdaftar**, kartu **Aksi Cepat**, dan tombol header **"Tinjau Verifikasi (N)"** & **"Tambah Pensiunan"** di Dashboard HRD.
+- **Keputusan Default `E1`–`E15`:**
+  - `E1`: Nilai status hanya `"Aktif"` dan `"Pensiun"` (tanpa `"Nonaktif"`).
+  - `E2`: Tidak ada kolom/field `NIK` maupun `Jabatan & Unit Terakhir`.
+  - `E3`: Kolom tabel Data Pensiunan (`No`, `Nama & NIP`, `Golongan`, `Tanggal Pensiun`, `Status`, `Aksi`), `"Menampilkan X dari Y data"`, tanpa pagination.
+  - `E4`: Satu komponen form Tambah/Edit dengan 8 field (`Nama`, `NIP`, `Golongan`, `Status Karyawan`, `Tanggal Pensiun`, `Nama Bank`, `Nomor Rekening`, `Nama Pemilik Rekening`); tanpa `tanggal_masuk`.
+  - `E5`: `NIP` read-only pada mode Edit.
+  - `E6`: `Detail`, `Edit`, `Hapus`, dan `Ubah Status` memakai dialog di halaman daftar (Detail diisi dari `data-*`).
+  - `E7`: HRD tidak melihat atau mengelola data gaji (`pokok`, `tunjangan`, `total`).
+  - `E8`: Halaman Rekening menampilkan `Pensiunan`, `Bank` (badge), `Nomor Rekening` (monospace), `Nama Pemilik Rekening`, `Aksi` Edit rekening; tanpa status, toggle, atau hapus rekening; filter pencarian + `"Pensiunan tertentu"`; nilai kosong `"-"`.
+  - `E9`: Halaman Verifikasi Data menampilkan daftar berkas (`Menunggu`/`Disetujui`/`Ditolak`), filter status, aksi `Setujui`/`Tolak` berdialog hanya untuk `Menunggu`, tanpa upload/pratinjau dokumen.
+  - `E10`: Halaman Pusat Notifikasi & lonceng header dengan penanda belum dibaca, tandai satu/semua dibaca, dan isi dummy sesuai fitur HRD.
+  - `E11`: Isi Dashboard HRD (3 KPI + 4 panel tambahan + 2 tombol header, tanpa grafik).
+  - `E12`: 5 menu sidebar HRD (`Dashboard`, `Data Pensiunan`, `Rekening Pensiunan`, `Verifikasi Data`, `Pusat Notifikasi`) + logout `POST @csrf`.
+  - `E13`: Teks pesan hasil dan kondisi kosong standar Bahasa Indonesia.
+  - `E14`: Pencarian `q` (`"Cari nama atau NIP"`), filter status (`Semua Status`/`Aktif`/`Pensiun`), dan tombol `"Terapkan"`.
+  - `E15`: Dataset preview konsisten (8 pensiunan dengan rekening + 1 tanggal pensiun `null`, 4 berkas verifikasi, 5 notifikasi) dengan kalkulasi dinamis terpusat.
