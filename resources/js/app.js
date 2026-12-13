@@ -2,6 +2,8 @@ import { initPasswordToggle } from './password-toggle';
 import { initLoginValidation } from './login-validation';
 import { initSubmitLock } from './submit-lock';
 import { initDashboard } from './dashboard';
+import { initPerhitungan } from './perhitungan';
+import { initPembayaran } from './pembayaran';
 import { initHistori } from './histori';
 
 const initializeApp = () => {
@@ -9,6 +11,8 @@ const initializeApp = () => {
     initLoginValidation();
     initSubmitLock();
     initDashboard();
+    initPerhitungan();
+    initPembayaran();
     initHistori();
 };
 

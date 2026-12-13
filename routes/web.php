@@ -19,7 +19,9 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
-    Route::get('/dashboard', [DashboardController::class, 'redirect'])->name('dashboard');
+
+    Route::get('/dashboard', [DashboardController::class, 'redirect'])
+        ->name('dashboard');
 
     Route::get('/dashboard/hrd', [DashboardController::class, 'show'])
         ->middleware('role:hrd')
@@ -32,14 +34,20 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:pensiunan')->group(function () {
         Route::get('/dashboard/pensiunan', [PensiunanDashboardController::class, 'index'])
             ->name('dashboard.pensiunan');
+
         Route::get('/pensiunan/perhitungan', [PensiunanDashboardController::class, 'perhitungan'])
             ->name('pensiunan.perhitungan');
+
         Route::get('/pensiunan/histori', [PensiunanDashboardController::class, 'histori'])
             ->name('pensiunan.histori');
+
         Route::get('/pensiunan/histori/{id}', [PensiunanDashboardController::class, 'showHistori'])
             ->whereNumber('id')
             ->name('pensiunan.histori.show');
+
         Route::get('/pensiunan/profil', [PensiunanDashboardController::class, 'profil'])
             ->name('pensiunan.profil');
     });
 });
+
+require __DIR__.'/frontend_preview.php';
