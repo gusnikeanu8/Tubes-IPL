@@ -118,8 +118,6 @@
                 d="M12 5.98c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2a9.99 9.99 0 0 0-8.93 5.51l3.34 2.59c.79-2.36 2.99-4.12 5.59-4.12Z"
             />
             @break
-<<<<<<< Updated upstream
-=======
 
         @case('grid')
             <rect x="3" y="3" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" />
@@ -273,6 +271,5 @@
         @case('check')
             <path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
             @break
->>>>>>> Stashed changes
     @endswitch
 </svg>
