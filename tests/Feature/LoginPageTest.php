@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class LoginPageTest extends TestCase
 {
+    use RefreshDatabase;
     public function test_halaman_utama_mengarahkan_ke_login(): void
     {
         $response = $this->get('/');

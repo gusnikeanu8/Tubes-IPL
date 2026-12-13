@@ -1,25 +1,64 @@
 @php
+    $userName = $namaPensiunan ?? (auth()->user()->nama ?? 'Pensiunan');
+    $badgeHistori = isset($jumlahHistori) && $jumlahHistori > 0
+        ? (string) $jumlahHistori
+        : null;
+
     $dashboardHref = auth()->check() && Route::has('dashboard.pensiunan')
         ? route('dashboard.pensiunan')
         : route('preview.pensiunan.dashboard');
 
-    $pensiunanMenu = $menuItems ?? [
-        ['key' => 'dashboard', 'label' => 'Ringkasan Pensiun', 'icon' => 'grid', 'href' => $dashboardHref],
-        ['key' => 'rincian', 'label' => 'Rincian UP & UPMK', 'icon' => 'calculator', 'href' => $dashboardHref . '#rincian-hak'],
-        ['key' => 'profil', 'label' => 'Profil & Rekening', 'icon' => 'user', 'href' => $dashboardHref . '#profil-rekening'],
-        ['key' => 'riwayat', 'label' => 'Riwayat Penerimaan', 'icon' => 'history', 'href' => $dashboardHref . '#riwayat-penerimaan'],
+    $pensiunanMenu = [
+        [
+            'key' => 'dashboard',
+            'label' => 'Ringkasan Pensiun',
+            'icon' => 'grid',
+            'href' => $dashboardHref,
+        ],
+        [
+            'key' => 'perhitungan',
+            'label' => 'Rincian UP & UPMK',
+            'icon' => 'calculator',
+            'href' => Route::has('pensiunan.perhitungan')
+                ? route('pensiunan.perhitungan')
+                : $dashboardHref . '#rincian-hak',
+        ],
+        [
+            'key' => 'histori',
+            'label' => 'Histori Pembayaran',
+            'icon' => 'history',
+            'href' => Route::has('pensiunan.histori')
+                ? route('pensiunan.histori')
+                : $dashboardHref . '#riwayat-penerimaan',
+            'badge' => $badgeHistori,
+        ],
+        [
+            'key' => 'profil',
+            'label' => 'Profil & Rekening',
+            'icon' => 'user',
+            'href' => Route::has('pensiunan.profil')
+                ? route('pensiunan.profil')
+                : $dashboardHref . '#profil-rekening',
+        ],
     ];
+
+    if (isset($menuItems)) {
+        $pensiunanMenu = $menuItems;
+    }
 @endphp
 
 <x-app-sidebar
     app-name="JM RetirePlan"
     company-name="PT Jasa Marga (Persero) Tbk"
     role-label="Pensiunan"
-    :user-name="$namaPensiunan ?? (auth()->user()->nama ?? 'Bambang Wijaya')"
+    :user-name="$userName"
     :active-menu="$activeMenu ?? 'dashboard'"
     :menu-items="$pensiunanMenu"
-    cta-title="Slip Pencairan Dana"
-    cta-text="Lihat rincian transfer dan cetak bukti penerimaan dana pensiun Anda."
-    cta-label="Lihat Riwayat Dana"
-    :cta-href="$dashboardHref . '#riwayat-penerimaan'"
+    :show-promo="$showPromo ?? true"
+    cta-title="Bukti Pembayaran"
+    cta-text="Pantau status pencatatan pembayaran dan cetak slip histori dana pensiun Anda."
+    cta-label="Lihat Histori"
+    :cta-href="Route::has('pensiunan.histori')
+        ? route('pensiunan.histori')
+        : $dashboardHref . '#riwayat-penerimaan'"
 />

@@ -1,9 +1,11 @@
 @if (($roleLabel ?? '') === 'Divisi Keuangan')
-    @include('keuangan.dashboard', ['namaPetugas' => $name ?? 'Petugas Keuangan'])
+    @include('keuangan.dashboard', [
+        'namaPetugas' => $name ?? 'Petugas Keuangan'
+    ])
 @elseif (($roleLabel ?? '') === 'Pensiunan')
-    @include('pensiunan.dashboard', ['namaPensiunan' => $name ?? 'Bambang Wijaya'])
-@elseif (($roleLabel ?? '') === 'Pensiunan')
-    @include('pensiunan.dashboard', ['namaPensiunan' => $name ?? 'Peserta Pensiunan'])
+    @include('pensiunan.dashboard', [
+        'namaPensiunan' => $name ?? 'Peserta Pensiunan'
+    ])
 @else
     @php
         $appName = 'JM RetirePlan';
@@ -27,7 +29,9 @@
                     <div class="container">
                         <div class="card login-card mx-auto p-4 p-sm-5">
                             <h1 class="login-title mb-2">Selamat datang, {{ $name }}</h1>
-                            <p class="login-subtitle mb-4">Anda masuk pada dashboard <strong>{{ $roleLabel }}</strong>.</p>
+                            <p class="login-subtitle mb-4">
+                                Anda masuk pada dashboard <strong>{{ $roleLabel }}</strong>.
+                            </p>
 
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf

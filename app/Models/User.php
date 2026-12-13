@@ -7,11 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable(['nama', 'email', 'password', 'role'])]
+#[Hidden(['password'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -25,8 +27,27 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function pensiunan(): HasOne
+    {
+        return $this->hasOne(Pensiunan::class, 'id_user', 'id');
+    }
+
+    public function pensiunanDikelolaHrd(): HasMany
+    {
+        return $this->hasMany(Pensiunan::class, 'id_hrd', 'id');
+    }
+
+    public function perhitunganKeuangan(): HasMany
+    {
+        return $this->hasMany(PerhitunganPensiun::class, 'id_keuangan', 'id');
+    }
+
+    public function pembayaranKeuangan(): HasMany
+    {
+        return $this->hasMany(HistoriPembayaran::class, 'id_keuangan', 'id');
     }
 }
