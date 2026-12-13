@@ -118,5 +118,144 @@
                 d="M12 5.98c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2a9.99 9.99 0 0 0-8.93 5.51l3.34 2.59c.79-2.36 2.99-4.12 5.59-4.12Z"
             />
             @break
+
+        @case('grid')
+            <rect x="3" y="3" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <rect x="14" y="3" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <rect x="3" y="14" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <rect x="14" y="14" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" />
+            @break
+
+        @case('calculator')
+            <rect x="5" y="2.75" width="14" height="18.5" rx="2.25" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <rect x="8" y="6" width="8" height="3.25" rx="0.8" fill="currentColor" opacity="0.25" stroke="currentColor" stroke-width="1.5" />
+            <circle cx="8.75" cy="13" r="1" fill="currentColor" />
+            <circle cx="12" cy="13" r="1" fill="currentColor" />
+            <circle cx="15.25" cy="13" r="1" fill="currentColor" />
+            <circle cx="8.75" cy="16.75" r="1" fill="currentColor" />
+            <circle cx="12" cy="16.75" r="1" fill="currentColor" />
+            <circle cx="15.25" cy="16.75" r="1" fill="currentColor" />
+            @break
+
+        @case('wallet')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 7.5A2.5 2.5 0 0 1 6 5h11a1.5 1.5 0 0 1 1.5 1.5V9H6a2.5 2.5 0 0 1-2.5-2.5Z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 7.5v10A2.5 2.5 0 0 0 6 20h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 19 9H6" />
+            <circle cx="16.5" cy="14.5" r="1.25" fill="currentColor" />
+            @break
+
+        @case('history')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.5 12a8.5 8.5 0 1 0 2.5-6.01L3.5 8.5" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M3.5 4.5v4h4M12 7.5V12l3 2" />
+            @break
+
+        @case('bell')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M18 9a6 6 0 1 0-12 0c0 5-2 6.5-2 6.5h16s-2-1.5-2-6.5Z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M10 19a2 2 0 0 0 4 0" />
+            @break
+
+        @case('calendar')
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.25" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M8 3.25v3.5M16 3.25v3.5M3.5 9.75h17" />
+            @break
+
+        @case('trend-up')
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 16.5 9.5 10.5l4 4 7-7" />
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15.5 7.5h5v5" />
+            @break
+
+        @case('users')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M15.5 19.5v-1.25A3.75 3.75 0 0 0 11.75 14.5h-4.5A3.75 3.75 0 0 0 3.5 18.25v1.25" />
+            <circle cx="9.5" cy="8.25" r="3.25" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M20.5 19.5v-1.1a3.25 3.25 0 0 0-2.5-3.16M15.5 5.2a3.25 3.25 0 0 1 0 6.1" />
+            @break
+
+        @case('clock')
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 7.5V12l3 1.75" />
+            @break
+
+        @case('check-circle')
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m8.75 12.25 2.25 2.25 4.5-4.75" />
+            @break
+
+        @case('bank')
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3.5 9.5 12 4l8.5 5.5H3.5Z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 12v5.5M10 12v5.5M14 12v5.5M18 12v5.5M3.5 20h17" />
+            @break
+
+        @case('logout')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M15 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3M10.5 16.5 15 12l-4.5-4.5M15 12H4" />
+            @break
+
+        @case('menu')
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+            @break
+
+        @case('plus')
+            <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14" />
+            @break
+
+        @case('search')
+            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 16 4.25 4.25" />
+            @break
+
+        @case('file-text')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M6.5 3.5h7.5L18.5 8v12.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1Z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M14 3.5V8h4.5" />
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8.5 12h7M8.5 15.5h7M8.5 19h4.5" />
+            @break
+
+        @case('refresh')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M20 11a8 8 0 0 0-14.5-4.6L3.5 8.5M3.5 4.5v4h4M4 13a8 8 0 0 0 14.5 4.6l2-2.1M20.5 19.5v-4h-4" />
+            @break
+
+        @case('download')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 4v10.5m0 0-4-4m4 4 4-4M4.5 16.5v1.75A1.75 1.75 0 0 0 6.25 20h11.5a1.75 1.75 0 0 0 1.75-1.75V16.5" />
+            @break
+
+        @case('printer')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M7 8.5V4h10v4.5M6.5 16.5H5a1.5 1.5 0 0 1-1.5-1.5v-4.5A2 2 0 0 1 5.5 8.5h13a2 2 0 0 1 2 2V15a1.5 1.5 0 0 1-1.5 1.5h-1.5" />
+            <rect x="7" y="13.5" width="10" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.9" />
+            @break
+
+        @case('x')
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+            @break
+
+        @case('arrow-left')
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6" />
+            @break
+
+        @case('chevron-right')
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
+            @break
+
+        @case('credit-card')
+            <rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" d="M3 10h18" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M7 14.5h4" />
+            @break
+
+        @case('plus-circle')
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 8.5v7M8.5 12h7" />
+            @break
+
+        @case('alert-circle')
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 8v4.5" />
+            <circle cx="12" cy="16" r="1" fill="currentColor" />
+            @break
+
+        @case('bar-chart')
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 19.5V13M10 19.5V7.5M15 19.5V11M20 19.5V4.5" />
+            @break
+
+        @case('panel-left')
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" d="M9.5 4.5v15" />
+            @break
     @endswitch
 </svg>
