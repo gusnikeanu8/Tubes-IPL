@@ -1,7 +1,16 @@
 @php
     use App\Services\PensiunanPortalService;
 
-    $namaPensiunan = $pensiunan?->nama ?? auth()->user()->nama;
+    $pensiunan ??= null;
+    $gaji ??= null;
+    $perhitunganTerbaru ??= null;
+    $estimasiMasaKerja ??= null;
+    $pembayaranTerakhir ??= null;
+    $historiPembayaran ??= collect();
+    $ringkasanPembayaran ??= ['count_total' => $historiPembayaran->count()];
+    $proporsi ??= ['up_persen' => 0.0, 'upmk_persen' => 0.0];
+
+    $namaPensiunan = $pensiunan?->nama ?? ($namaPensiunan ?? (auth()->user()?->nama ?? 'Peserta Pensiunan'));
     $statusKepesertaan = $pensiunan?->status ?? 'Belum Terdaftar';
     $statusKepesertaanSlug = strtolower($statusKepesertaan) === 'aktif' ? 'aktif' : 'menunggu';
     $jumlahHistori = $ringkasanPembayaran['count_total'] ?? 0;
@@ -57,7 +66,7 @@
                 <div>
                     <strong>Data Kepesertaan Belum Terhubung</strong>
                     <div class="small">
-                        Akun pengguna <strong>{{ auth()->user()->email }}</strong> belum tertaut dengan data pensiunan pada sistem. Silakan hubungi bagian HRD untuk melengkapi tautan NIP Anda.
+                        Akun pengguna <strong>{{ auth()->user()?->email ?? 'Pratinjau' }}</strong> belum tertaut dengan data pensiunan pada sistem. Silakan hubungi bagian HRD untuk melengkapi tautan NIP Anda.
                     </div>
                 </div>
             </div>

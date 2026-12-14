@@ -22,20 +22,14 @@
         <header class="landing-navbar d-flex align-items-center">
             <nav class="navbar navbar-expand-lg w-100 py-2" aria-label="Navigasi utama">
                 <div class="container">
-                    <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center">
                         <a href="{{ route('home') }}" class="landing-brand">
-                            <x-brand-logo size="kecil" alt="Logo Dana Pensiun Jasa Marga" />
+                            <x-brand-logo size="kecil" :alt="'Logo ' . $appName" />
                             <div>
-                                <div class="landing-brand-title">DANA PENSIUN<br>JASA MARGA</div>
-                                <div class="landing-brand-sub">Sistem Pembayaran Pensiunan</div>
+                                <div class="landing-brand-title">{{ $appName }}</div>
+                                <div class="landing-brand-sub">PT Jasa Marga (Persero) Tbk</div>
                             </div>
                         </a>
-
-                        <div class="landing-brand-divider d-none d-xl-block" aria-hidden="true"></div>
-
-                        <div class="landing-brand-org d-none d-xl-block">
-                            PT Jasa Marga<br>(Persero) Tbk
-                        </div>
                     </div>
 
                     <button
