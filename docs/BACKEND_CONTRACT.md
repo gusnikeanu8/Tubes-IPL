@@ -154,26 +154,30 @@ Direktori `public/images/` sudah disiapkan dengan `.gitkeep`. Komponen `resource
 
 ## 9. Kontrak Frontend–Backend: Dashboard HRD & Fitur Lengkap HRD
 
-Modul frontend HRD memakai tema, layout ([layouts/app.blade.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/resources/views/layouts/app.blade.php)), komponen sidebar ([components/app-sidebar.blade.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/resources/views/components/app-sidebar.blade.php)), dan palet warna yang sama dengan modul Divisi Keuangan tanpa menyentuh file controller/route backend.
+Modul HRD memakai tema, layout, komponen sidebar, dan palet warna yang sama dengan modul Divisi Keuangan.
 
-> **Catatan Simulasi Preview:** Saat ini seluruh rute aksi `POST`/`PATCH`/`DELETE` pada blok `STUB FRONTEND HRD` ([routes/frontend_preview.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/routes/frontend_preview.php)) hanya memvalidasi kelengkapan input dan mengembalikan error bag atau notifikasi flash sukses tanpa mengubah data di array dummy/database. Perubahan data nyata baru terlihat di daftar setelah controller backend dihubungkan ke MySQL.
+> **Catatan Simulasi Preview:** Rute `preview.hrd.*` di ([routes/frontend_preview.php](file:///d:/KULIAH/SEMESTER%205/TUBES/Tubes-IPL/routes/frontend_preview.php)) tetap memakai data dummy dan tidak mengubah database. Gunakan rute produksi `dashboard.hrd`, `hrd.pensiunan.*`, dan `hrd.rekening.*` untuk operasi database.
 
-### A. Kontrak Rute (Preview Sekarang vs Rute Produksi Usulan)
-1. **Rute Produksi yang Sudah Ada di `routes/web.php`:**
-   - `GET /dashboard/hrd` (`dashboard.hrd`) memanggil `DashboardController::show()` yang mengirim `$roleLabel = 'HRD'` dan `$name` ke `resources/views/dashboard.blade.php`, lalu merender `hrd.dashboard`.
+> **Status implementasi (15 Desember 2026):** Dashboard HRD, direktori pensiunan (pencarian/filter, tambah, edit, ubah status, hapus), dan rekening sekarang memakai database melalui controller produksi dan dibatasi ke role `hrd`. Buat data pensiunan juga membuat akun `users` dengan email dan kata sandi awal yang dimasukkan HRD. Hapus ditolak bila data masih memiliki relasi; NIP tetap; nomor rekening opsional dan hanya digit 1–30; tanggal masuk tetap null untuk data baru; tanggal pensiun boleh null dan otomatis diisi ketika status menjadi `Pensiun`. **Atas keputusan tim, backend tabel verifikasi berkas dan notifikasi ditunda**; kedua halaman tersebut masih preview dan belum menyimpan ke database.
+
+### A. Rute Preview dan Rute Produksi
+1. **Rute Produksi di `routes/web.php`:**
+   - `GET /dashboard/hrd` (`dashboard.hrd`) menampilkan ringkasan berdasarkan database.
    - `POST /logout` (`logout`).
-2. **Rute Preview Saat Ini (`STUB FRONTEND HRD` di `routes/frontend_preview.php`) & Padanan Rute Produksi Usulan Backend:**
+   - Rute `hrd.pensiunan.*` untuk daftar, tambah, edit, ubah status, dan hapus pensiunan.
+   - Rute `hrd.rekening.*` untuk daftar dan ubah rekening.
+2. **Rute Preview (`STUB FRONTEND HRD` di `routes/frontend_preview.php`) dan padanan produksi:**
 
 | Rute Preview Aktif | Padanan Nama Rute Produksi Usulan | Method | Keterangan / Parameter |
 | --- | --- | --- | --- |
 | `preview.hrd.dashboard` (`/preview/hrd`) | `dashboard.hrd` *(sudah ada)* | `GET` | Dashboard HRD (`E11`) |
-| `preview.hrd.pensiunan.index` (`/preview/hrd/pensiunan`) | `hrd.pensiunan.index` | `GET` | Query opsional `q`, `status`, `open=tambah` |
-| `preview.hrd.pensiunan.store` (`/preview/hrd/pensiunan`) | `hrd.pensiunan.store` | `POST` | Simpan data baru (`tambahData`) |
-| `preview.hrd.pensiunan.update` (`/preview/hrd/pensiunan/{nip}`) | `hrd.pensiunan.update` | `PATCH` | Edit data pensiunan (`ubahData`), `{nip}` |
-| `preview.hrd.pensiunan.status` (`/preview/hrd/pensiunan/{nip}/status`) | `hrd.pensiunan.status` | `PATCH` | Ubah status baris `Aktif` -> `Pensiun`, `{nip}` |
-| `preview.hrd.pensiunan.destroy` (`/preview/hrd/pensiunan/{nip}`) | `hrd.pensiunan.destroy` | `DELETE` | Hapus data pensiunan, `{nip}` |
-| `preview.hrd.rekening.index` (`/preview/hrd/rekening`) | `hrd.rekening.index` | `GET` | Query opsional `q`, `nip` |
-| `preview.hrd.rekening.update` (`/preview/hrd/rekening/{nip}`) | `hrd.rekening.update` | `PATCH` | Edit rekening pensiunan (`ubahRekening`), `{nip}` |
+| `preview.hrd.pensiunan.index` (`/preview/hrd/pensiunan`) | `hrd.pensiunan.index` | `GET` | Produksi memakai database; query `q`, `status` |
+| `preview.hrd.pensiunan.store` (`/preview/hrd/pensiunan`) | `hrd.pensiunan.store` | `POST` | Produksi membuat akun serta data pensiunan dalam satu transaksi |
+| `preview.hrd.pensiunan.update` (`/preview/hrd/pensiunan/{nip}`) | `hrd.pensiunan.update` | `PATCH` | Produksi mengubah data, NIP tidak dapat diubah |
+| `preview.hrd.pensiunan.status` (`/preview/hrd/pensiunan/{nip}/status`) | `hrd.pensiunan.status` | `PATCH` | Produksi mengubah `Aktif` -> `Pensiun` |
+| `preview.hrd.pensiunan.destroy` (`/preview/hrd/pensiunan/{nip}`) | `hrd.pensiunan.destroy` | `DELETE` | Produksi menolak hapus bila masih ada relasi |
+| `preview.hrd.rekening.index` (`/preview/hrd/rekening`) | `hrd.rekening.index` | `GET` | Produksi memakai database; query `q`, `nip` |
+| `preview.hrd.rekening.update` (`/preview/hrd/rekening/{nip}`) | `hrd.rekening.update` | `PATCH` | Produksi memperbarui rekening dengan validasi digit |
 | `preview.hrd.verifikasi.index` (`/preview/hrd/verifikasi`) | `hrd.verifikasi.index` *(USULAN C)* | `GET` | Query opsional `status` (`Menunggu`/`Disetujui`/`Ditolak`) |
 | `preview.hrd.verifikasi.decision` (`/preview/hrd/verifikasi/{id}/decision`) | `hrd.verifikasi.decision` *(USULAN C)* | `PATCH` | Field `keputusan`: `disetujui` atau `ditolak`, `{id}` |
 | `preview.hrd.notifikasi.index` (`/preview/hrd/notifikasi`) | `hrd.notifikasi.index` *(USULAN C)* | `GET` | Daftar notifikasi HRD |
@@ -192,18 +196,18 @@ Modul frontend HRD memakai tema, layout ([layouts/app.blade.php](file:///d:/KULI
   - Saat bag berisi error validasi, dialog terkait otomatis terbuka kembali (`data-open-on-load="true"`) beserta nilai `old(...)`.
 - **Flash Notifikasi (`status` / `success`):** Komponen `<x-hrd-flash-alert />` membaca `session('status') ?? session('success')` dengan teks standar E13 (`"Data pensiunan berhasil ditambahkan"`, `"Data pensiunan berhasil diperbarui"`, `"Status pensiunan berhasil diperbarui"`, `"Data pensiunan berhasil dihapus"`, `"Data rekening berhasil diperbarui"`, `"Berkas berhasil disetujui"`, `"Berkas berhasil ditolak"`).
 
-### C. Pertanyaan Wajib untuk Backend (8 Poin)
-1. **Kebijakan hapus pensiunan (`DELETE hrd.pensiunan.destroy`):** Di SQL saat ini, FK `gaji_pensiun.nip`, `perhitungan_pensiun.nip`, dan `histori_pembayaran.nip` memakai `ON DELETE RESTRICT`. Bagaimana kebijakan ketika pensiunan yang sudah dirujuk tabel tersebut dihapus — ditolak dengan pesan error, cascade, atau soft delete (`deleted_at`)?
-2. **Cara akun `users` pensiunan baru dibuat:** Pada SQL (`PRD.md §5.2`), `pensiunan.id_user` bertipe `BIGINT UNSIGNED NOT NULL UNIQUE` ke `users.id`, sedangkan form Tambah Data sesuai SDD tidak memuat Email/Password. Bagaimana backend mengisi `id_user` serta membuat email & password awal pensiunan?
-3. **Skema database untuk Verifikasi Berkas & Pusat Notifikasi `(C)`:** Kedua tabel/entitas tersebut belum ada di `db_pembayaran_pensiunan.sql` — apakah akan dibuat migrasi tabel baru (`verifikasi_berkas`, `notifikasi_hrd`) beserta kolom persisnya?
-4. **Kewajiban & format data rekening:** Di UI (`E4`), `nama_bank`, `nomor_rekening`, dan `nama_pemilik_rekening` bersifat opsional saat Tambah/Edit Pensiunan. Apakah di server wajib diisi, hanya angka, atau ada validasi panjang digit tertentu?
-5. **Pengubahan NIP:** Pada mode Edit (`E5`), `nip` dibuat `readonly` karena menjadi Primary Key yang dirujuk tabel lain. Konfirmasikan bahwa `nip` memang tidak boleh diubah melalui endpoint `PATCH`.
-6. **Keabsahan nilai status `"Nonaktif"`:** SRS menyebut *"aktif, pensiun, atau status lainnya"*, SDD hanya memakai **`"Aktif"`** dan **`"Pensiun"`**, sementara data awal SQL seluruhnya **`"Aktif"`**. Apakah `"Nonaktif"` perlu didukung atau dibatasi hanya `"Aktif"` & `"Pensiun"`?
-7. **Kolom `tanggal_masuk`:** Kolom `tanggal_masuk` tersedia di SQL (dan dipakai Keuangan untuk menghitung masa kerja), namun tidak ditampilkan di form/tabel HRD (`E4`). Apakah backend mengisi nilai default/null atau perlu ditambahkan input khusus HRD?
-8. **Pengisian `tanggal_pensiunan`:** Di SQL, `tanggal_pensiunan` didefinisikan `DATE NOT NULL`, namun di form UI opsional (`E4`) dan tabel menampilkan `"-"` bila kosong. Apakah diisi manual, otomatis tanggal saat `Ubah Status` → `Pensiun`, atau diubah menjadi nullable di SQL?
+### C. Keputusan Kontrak Backend (8 Poin)
+1. **Hapus pensiunan:** Tolak penghapusan jika masih dirujuk gaji, perhitungan, histori, atau relasi akun lainnya; selain itu hapus data dan akun terkait dalam satu transaksi.
+2. **Akun baru:** Form tambah meminta email dan kata sandi awal; akun role `pensiunan` dan record pensiunan dibuat dalam satu transaksi.
+3. **Verifikasi/notifikasi:** Pembuatan tabel dan backend ditunda; halaman terkait masih preview.
+4. **Rekening:** Field tetap opsional; nomor rekening jika diisi hanya digit, panjang 1–30.
+5. **NIP:** Tidak dapat diubah pada endpoint edit.
+6. **Status:** Hanya `Aktif` dan `Pensiun`.
+7. **Tanggal masuk:** Tidak ditampilkan di form HRD dan disimpan sebagai `null` untuk data baru.
+8. **Tanggal pensiun:** Kolom nullable; pada perubahan status ke `Pensiun`, sistem mengisi tanggal hari ini bila belum ada tanggal.
 
 ### D. Fitur Tambahan `(C)` & Keputusan Default (`E1`–`E15`) — **Butuh Keputusan Tim**
-Seluruh butir berikut **belum tercantum di SRS/SDD/SQL** atau merupakan keputusan sementara frontend, sehingga berstatus **`butuh keputusan tim`**:
+Catatan keputusan di bagian C sudah dipakai untuk implementasi CRUD dan rekening. Fitur tambahan **verifikasi berkas dan pusat notifikasi** masih ditunda dan tetap preview. Butir E yang tidak terkait keputusan tersebut tetap mengikuti rancangan UI yang sudah ada:
 - **Fitur Tambahan Bagian `(C)`:** Halaman **Verifikasi Data**, halaman **Pusat Notifikasi** + lonceng header berlencana, panel **Status Verifikasi Berkas**, panel **Antrean Verifikasi Berkas Baru**, panel **Pensiunan Baru Terdaftar**, kartu **Aksi Cepat**, dan tombol header **"Tinjau Verifikasi (N)"** & **"Tambah Pensiunan"** di Dashboard HRD.
 - **Keputusan Default `E1`–`E15`:**
   - `E1`: Nilai status hanya `"Aktif"` dan `"Pensiun"` (tanpa `"Nonaktif"`).

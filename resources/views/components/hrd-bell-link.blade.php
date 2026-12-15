@@ -1,5 +1,6 @@
 @props([
     'count' => null,
+    'available' => true,
 ])
 
 @php
@@ -16,6 +17,16 @@
         : 'Pusat Notifikasi (semua sudah dibaca)';
 @endphp
 
+@if (!$available)
+    <span
+        class="dash-notif-btn"
+        aria-label="Pusat Notifikasi belum tersedia"
+        aria-disabled="true"
+        title="Notifikasi HRD belum terhubung ke database"
+    >
+        <x-icon name="bell" :size="18" />
+    </span>
+@else
 <a
     href="{{ $href }}"
     class="dash-notif-btn"
@@ -28,3 +39,4 @@
         <span class="dash-notif-count" data-hrd-bell-count>{{ $unreadCount }}</span>
     @endif
 </a>
+@endif

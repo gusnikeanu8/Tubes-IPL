@@ -28,7 +28,7 @@ class HrdDashboardTest extends TestCase
         $response->assertSee('data-hrd-bell-count', false);
         $response->assertSee('>3<', false);
         $response->assertSee('>2<', false);
-        $response->assertSee('action="' . route('logout') . '"', false);
+        $response->assertSee('action="'.route('logout').'"', false);
         $response->assertDontSee('data-donut-chart', false);
         $response->assertDontSee('data-trend-chart', false);
         $response->assertDontSee('Gaji Pokok');

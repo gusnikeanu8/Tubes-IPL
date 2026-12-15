@@ -45,10 +45,10 @@
                     @csrf
 
                     <x-form-field
-                        name="email"
+                        name="login"
                         :label="$identityLabel"
                         type="text"
-                        :value="old('email')"
+                        :value="old('login')"
                         autocomplete="username"
                         icon="user"
                     />

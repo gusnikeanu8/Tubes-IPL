@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    private const ROLES = ['hrd', 'keuangan', 'pensiunan'];
+    private const STAFF_ROLES = ['hrd', 'keuangan'];
 
     public function show(): View
     {
@@ -22,24 +23,35 @@ class LoginController extends Controller
     public function authenticate(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Email harus berupa alamat email yang valid.',
+            'login.required' => 'Username atau Email wajib diisi.',
+            'login.string' => 'Username atau Email harus berupa teks.',
+            'login.max' => 'Username atau Email tidak boleh lebih dari 255 karakter.',
             'password.required' => 'Password wajib diisi.',
+            'password.string' => 'Password harus berupa teks.',
         ]);
 
         $user = User::query()
-            ->where('email', $credentials['email'])
-            ->whereIn('role', self::ROLES)
+            ->where(function (Builder $query) use ($credentials): void {
+                $query->where(function (Builder $query) use ($credentials): void {
+                    $query->whereIn('role', self::STAFF_ROLES)
+                        ->where('email', $credentials['login']);
+                })->orWhere(function (Builder $query) use ($credentials): void {
+                    $query->where('role', 'pensiunan')
+                        ->whereHas('pensiunan', function (Builder $query) use ($credentials): void {
+                            $query->where('nip', $credentials['login']);
+                        });
+                });
+            })
             ->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return redirect()->route('login')
-                ->withInput($request->only('email'))
+                ->withInput($request->only('login'))
                 ->withErrors([
-                    'login' => 'Username atau password salah',
+                    'login' => 'Username/email atau password salah.',
                 ]);
         }
 

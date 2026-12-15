@@ -31,49 +31,81 @@ class LoginPageTest extends TestCase
         $response->assertSee('Password');
         $response->assertSee('Masuk');
         $response->assertSee(route('login.attempt'), false);
-        $response->assertSee('name="email"', false);
+        $response->assertSee('name="login"', false);
         $response->assertSee('name="password"', false);
         $response->assertDontSee('Login dengan Google');
         $response->assertDontSee('Belum punya akun?');
         $response->assertDontSee('Daftar di sini');
     }
 
-    public function test_stub_post_login_kembali_dengan_error_login_dan_menjaga_old_email(): void
+    public function test_gagal_login_menampilkan_pesan_indonesia_dan_menjaga_old_identifier(): void
     {
         $response = $this->post(route('login.attempt'), [
-            'email' => 'pensiunan@jasamarga.co.id',
+            'login' => 'pensiunan@jasamarga.co.id',
             'password' => 'rahasia123',
         ]);
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHasErrors([
-            'login' => 'Username atau password salah',
+            'login' => 'Username/email atau password salah.',
         ]);
-        $response->assertSessionHas('_old_input.email', 'pensiunan@jasamarga.co.id');
+        $response->assertSessionHas('_old_input.login', 'pensiunan@jasamarga.co.id');
         $response->assertSessionMissing('_old_input.password');
     }
 
     public function test_halaman_login_menampilkan_alert_gagal_login_dari_stub(): void
     {
         $response = $this->followingRedirects()->post(route('login.attempt'), [
-            'email' => 'hrd@jasamarga.co.id',
+            'login' => 'hrd@jasamarga.co.id',
             'password' => 'salah',
         ]);
 
         $response->assertStatus(200);
-        $response->assertSee('Username atau password salah');
+        $response->assertSee('Username/email atau password salah.');
         $response->assertSee('value="hrd@jasamarga.co.id"', false);
         $response->assertDontSee('value="salah"', false);
+    }
+
+    public function test_validasi_server_login_menggunakan_pesan_bahasa_indonesia(): void
+    {
+        $response = $this->from(route('login'))
+            ->post(route('login.attempt'), []);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors([
+            'login' => 'Username atau Email wajib diisi.',
+            'password' => 'Password wajib diisi.',
+        ]);
+    }
+
+    public function test_login_dibatasi_lima_per_menit_per_identifier_dan_ip(): void
+    {
+        $payload = [
+            'login' => 'percobaan-batasi-'.uniqid().'@example.test',
+            'password' => 'salah',
+        ];
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('login.attempt'), $payload)
+                ->assertRedirect(route('login'));
+        }
+
+        $this->from(route('login'))
+            ->post(route('login.attempt'), $payload)
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors([
+                'login' => 'Terlalu banyak percobaan masuk. Coba lagi dalam 1 menit.',
+            ]);
     }
 
     public function test_view_login_menampilkan_error_validasi_per_field_dari_server(): void
     {
         $view = $this->withViewErrors([
-            'email' => 'Identitas wajib diisi.',
+            'login' => 'Username atau Email wajib diisi.',
             'password' => 'Password wajib diisi.',
         ])->view('auth.login');
 
-        $view->assertSee('Identitas wajib diisi.');
+        $view->assertSee('Username atau Email wajib diisi.');
         $view->assertSee('Password wajib diisi.');
         $view->assertSee('is-invalid', false);
         $view->assertSee('aria-invalid="true"', false);

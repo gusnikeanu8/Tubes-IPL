@@ -179,12 +179,45 @@ class PensiunanModuleTest extends TestCase
         $this->seedSampleData();
 
         $response = $this->post(route('login.attempt'), [
-            'email' => 'bambang@example.com',
+            'login' => '198501001',
             'password' => 'password123',
         ]);
 
         $response->assertRedirect(route('dashboard.pensiunan'));
         $this->assertAuthenticated();
+    }
+
+    public function test_login_pensiunan_mendukung_nip_dan_login_staf_tetap_mendukung_email(): void
+    {
+        $data = $this->seedSampleData();
+
+        $pensiunanResponse = $this->post(route('login.attempt'), [
+            'login' => $data['pensiunanBambang']->nip,
+            'password' => 'password123',
+        ]);
+
+        $pensiunanResponse->assertRedirect(route('dashboard.pensiunan'));
+        $this->assertAuthenticatedAs($data['userBambang']);
+
+        auth()->logout();
+
+        $pensiunanEmailResponse = $this->post(route('login.attempt'), [
+            'login' => $data['userBambang']->email,
+            'password' => 'password123',
+        ]);
+
+        $pensiunanEmailResponse->assertRedirect(route('login'));
+        $pensiunanEmailResponse->assertSessionHasErrors([
+            'login' => 'Username/email atau password salah.',
+        ]);
+
+        $staffResponse = $this->post(route('login.attempt'), [
+            'login' => $data['hrd']->email,
+            'password' => 'password123',
+        ]);
+
+        $staffResponse->assertRedirect(route('dashboard.hrd'));
+        $this->assertAuthenticatedAs($data['hrd']);
     }
 
     public function test_tamu_tidak_dapat_mengakses_rute_pensiunan(): void

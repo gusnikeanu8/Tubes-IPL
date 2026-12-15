@@ -3,6 +3,7 @@
     'action' => '#',
     'golonganOptions' => [],
     'statusOptions' => [],
+    'requireAccount' => false,
 ])
 
 @php
@@ -30,6 +31,47 @@
     @endif
 
     <div class="row g-3">
+        @if ($requireAccount && !$isEdit)
+            <div class="col-12 col-sm-6">
+                <label for="{{ $prefix }}Email" class="dash-form-label">
+                    Email Akun <span class="hrd-required" aria-hidden="true">*</span>
+                </label>
+                <input
+                    id="{{ $prefix }}Email"
+                    name="email"
+                    type="email"
+                    value="{{ $oldValue('email') }}"
+                    autocomplete="email"
+                    aria-invalid="{{ $bagErrors->has('email') ? 'true' : 'false' }}"
+                    @if ($bagErrors->has('email')) aria-describedby="{{ $prefix }}EmailError" @endif
+                    class="form-control dash-input @if ($bagErrors->has('email')) is-invalid @endif"
+                    required
+                >
+                @if ($bagErrors->has('email'))
+                    <div id="{{ $prefix }}EmailError" class="invalid-feedback d-block">{{ $bagErrors->first('email') }}</div>
+                @endif
+            </div>
+            <div class="col-12 col-sm-6">
+                <label for="{{ $prefix }}Password" class="dash-form-label">
+                    Kata Sandi Awal <span class="hrd-required" aria-hidden="true">*</span>
+                </label>
+                <input
+                    id="{{ $prefix }}Password"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    aria-invalid="{{ $bagErrors->has('password') ? 'true' : 'false' }}"
+                    @if ($bagErrors->has('password')) aria-describedby="{{ $prefix }}PasswordError" @endif
+                    class="form-control dash-input @if ($bagErrors->has('password')) is-invalid @endif"
+                    required
+                >
+                @if ($bagErrors->has('password'))
+                    <div id="{{ $prefix }}PasswordError" class="invalid-feedback d-block">{{ $bagErrors->first('password') }}</div>
+                @endif
+                <div class="form-text small">Minimal 8 karakter. Kata sandi tidak akan ditampilkan kembali.</div>
+            </div>
+        @endif
+
         <div class="col-12 col-sm-6">
             <label for="{{ $prefix }}Nama" class="dash-form-label">
                 Nama <span class="hrd-required" aria-hidden="true">*</span>

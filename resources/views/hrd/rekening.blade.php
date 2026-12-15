@@ -1,15 +1,14 @@
 @php
+    $isPreview = request()->routeIs('preview.hrd.*');
     $namaHrd ??= auth()->user()->nama ?? 'Bunga Cempaka';
-    $data = require resource_path('views/hrd/partials/preview_data.php');
-    $rekeningList ??= $data['pensiunan'];
-    $allPensiunan ??= $data['pensiunan'];
-    $totalRekening ??= $data['summary']['total_pensiunan'];
+    $data = $isPreview ? require resource_path('views/hrd/partials/preview_data.php') : [];
+    $rekeningList ??= $data['pensiunan'] ?? collect();
+    $allPensiunan ??= $data['pensiunan'] ?? collect();
+    $totalRekening ??= $data['summary']['total_pensiunan'] ?? 0;
     $q ??= '';
     $nipFilter ??= '';
-    $indexUrl = \Illuminate\Support\Facades\Route::has('preview.hrd.rekening.index')
-        ? route('preview.hrd.rekening.index')
-        : url('/preview/hrd/rekening');
-    $hasUpdateRoute = \Illuminate\Support\Facades\Route::has('preview.hrd.rekening.update');
+    $routePrefix = $isPreview ? 'preview.hrd' : 'hrd';
+    $indexUrl = route($routePrefix . '.rekening.index');
 @endphp
 
 @extends('layouts.app')
@@ -31,7 +30,7 @@
         </div>
 
         <div class="dash-header-actions">
-            <x-hrd-bell-link :count="$jumlahNotifikasiBelumDibaca ?? null" />
+            <x-hrd-bell-link :count="$jumlahNotifikasiBelumDibaca ?? null" :available="$isPreview" />
         </div>
     </header>
 
@@ -111,9 +110,7 @@
                 <tbody>
                     @forelse ($rekeningList as $row)
                         @php
-                            $rekeningUpdateUrl = $hasUpdateRoute
-                                ? route('preview.hrd.rekening.update', ['nip' => $row['nip']])
-                                : url('/preview/hrd/rekening/' . $row['nip']);
+                            $rekeningUpdateUrl = route($routePrefix . '.rekening.update', ['nip' => $row['nip']]);
                             $namaBank = filled($row['nama_bank'] ?? null) ? $row['nama_bank'] : null;
                             $nomorRek = filled($row['nomor_rekening'] ?? null) ? $row['nomor_rekening'] : '-';
                             $namaPemilik = filled($row['nama_pemilik_rekening'] ?? null) ? $row['nama_pemilik_rekening'] : '-';
