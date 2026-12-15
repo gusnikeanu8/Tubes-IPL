@@ -257,5 +257,19 @@
             <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9" />
             <path fill="none" stroke="currentColor" stroke-width="1.9" d="M9.5 4.5v15" />
             @break
+
+        @case('pencil')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M16.86 3.49a2.1 2.1 0 0 1 2.97 2.97L7.5 18.79 3.5 20.5l1.71-4L16.86 3.49Z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="m14.25 6.1 3.65 3.65" />
+            @break
+
+        @case('trash')
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7h15M9.5 7V4.75a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7m2.5 0-.85 11.7a1.5 1.5 0 0 1-1.5 1.3H8.35a1.5 1.5 0 0 1-1.5-1.3L6 7" />
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M10.25 11v5M13.75 11v5" />
+            @break
+
+        @case('check')
+            <path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
+            @break
     @endswitch
 </svg>

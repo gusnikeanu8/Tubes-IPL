@@ -4,6 +4,8 @@
     @include('pensiunan.dashboard', ['namaPensiunan' => $name ?? 'Bambang Wijaya'])
 @elseif (($roleLabel ?? '') === 'Pensiunan')
     @include('pensiunan.dashboard', ['namaPensiunan' => $name ?? 'Peserta Pensiunan'])
+@elseif (($roleLabel ?? '') === 'HRD')
+    @include('hrd.dashboard', ['namaHrd' => $name ?? 'Bunga Cempaka'])
 @else
     @php
         $appName = 'JM RetirePlan';

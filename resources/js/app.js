@@ -5,6 +5,7 @@ import { initDashboard } from './dashboard';
 import { initPerhitungan } from './perhitungan';
 import { initPembayaran } from './pembayaran';
 import { initHistori } from './histori';
+import { initHrdDialogs } from './hrd-dialogs';
 
 const initializeApp = () => {
     initPasswordToggle();
@@ -14,6 +15,7 @@ const initializeApp = () => {
     initPerhitungan();
     initPembayaran();
     initHistori();
+    initHrdDialogs();
 };
 
 if (document.readyState === 'loading') {

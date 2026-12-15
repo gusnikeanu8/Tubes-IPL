@@ -1721,6 +1721,182 @@
     height: 100%;
 }
 
+/* ==========================================================================
+   HRD Status Badges, Alerts & Native Dialogs
+   ========================================================================== */
+
+.status-pill--pensiun {
+    background-color: rgba(var(--color-error-rgb), 0.12);
+    color: var(--color-error);
+}
+
+.hrd-status-btn {
+    border: 1px solid rgba(var(--color-success-rgb), 0.3);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hrd-status-btn:hover {
+    background-color: rgba(var(--color-success-rgb), 0.2);
+    border-color: var(--color-success);
+}
+
+.hrd-status-btn:focus-visible {
+    outline: 2px solid var(--color-ocean-blue);
+    outline-offset: 2px;
+}
+
+.hrd-alert-success {
+    background-color: rgba(var(--color-success-rgb), 0.1);
+    border-color: rgba(var(--color-success-rgb), 0.35);
+    color: var(--color-success);
+    border-radius: var(--control-radius);
+    font-weight: 600;
+}
+
+.hrd-required {
+    color: var(--color-error);
+}
+
+.hrd-dialog {
+    border: 0;
+    padding: 0;
+    margin: auto;
+    width: calc(100% - 2rem);
+    max-width: 31rem;
+    border-radius: 1.25rem;
+    background-color: transparent;
+    overflow: visible;
+}
+
+.hrd-dialog--sm {
+    max-width: 26rem;
+}
+
+.hrd-dialog::backdrop {
+    background-color: rgba(var(--color-midnight-navy-rgb), 0.52);
+}
+
+.hrd-dialog-card {
+    background-color: var(--color-pure-white);
+    border: 1px solid rgba(var(--color-midnight-navy-rgb), 0.08);
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+    color: var(--color-midnight-navy);
+    box-shadow: 0 24px 60px rgba(var(--color-midnight-navy-rgb), 0.28);
+}
+
+.hrd-dialog-icon {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(var(--color-error-rgb), 0.12);
+    color: var(--color-error);
+}
+
+.hrd-btn-cancel {
+    border-radius: var(--control-radius);
+    font-weight: 600;
+}
+
+.hrd-btn-danger {
+    --bs-btn-color: var(--color-pure-white);
+    --bs-btn-bg: var(--color-error);
+    --bs-btn-border-color: var(--color-error);
+    border-radius: var(--control-radius);
+    font-weight: 700;
+}
+
+.hrd-dialog-card {
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+}
+
+.hrd-action-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.hrd-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.hrd-icon-btn--danger {
+    --bs-btn-color: var(--color-error);
+    --bs-btn-border-color: rgba(var(--color-error-rgb), 0.38);
+    --bs-btn-hover-bg: var(--color-error);
+    --bs-btn-hover-border-color: var(--color-error);
+    --bs-btn-hover-color: var(--color-pure-white);
+}
+
+.hrd-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.04em;
+}
+
+.hrd-bank-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background-color: rgba(var(--color-ocean-blue-rgb), 0.1);
+    color: var(--color-ocean-blue);
+}
+
+.hrd-count-warn {
+    color: var(--color-golden-amber);
+}
+
+.hrd-count-success {
+    color: var(--color-success);
+}
+
+.hrd-quick-link {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(var(--color-midnight-navy-rgb), 0.1);
+    background-color: var(--color-surface-bg);
+    color: var(--color-midnight-navy);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.hrd-quick-link:hover {
+    border-color: var(--color-ocean-blue);
+    background-color: rgba(var(--color-ocean-blue-rgb), 0.06);
+    transform: translateY(-1px);
+    color: var(--color-midnight-navy);
+}
+
+.hrd-quick-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: rgba(var(--color-ocean-blue-rgb), 0.12);
+    color: var(--color-ocean-blue);
+}
+
+
+
+
+
 
 
 
