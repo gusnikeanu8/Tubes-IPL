@@ -12,9 +12,10 @@
 >
     <x-hrd-pensiunan-form
         mode="create"
-        :action="route('preview.hrd.pensiunan.store')"
+        :action="route(($isPreview ?? true) ? 'preview.hrd.pensiunan.store' : 'hrd.pensiunan.store')"
         :golongan-options="$golonganOptions"
         :status-options="$statusOptions"
+        :require-account="!($isPreview ?? true)"
     />
 </x-dialog>
 
@@ -30,6 +31,7 @@
         :action="old('edit_action', '#')"
         :golongan-options="$golonganOptions"
         :status-options="$statusOptions"
+        :require-account="false"
     />
 </x-dialog>
 

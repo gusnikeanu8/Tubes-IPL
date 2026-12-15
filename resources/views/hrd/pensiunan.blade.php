@@ -1,15 +1,15 @@
 @php
+    $isPreview = request()->routeIs('preview.hrd.*');
     $namaHrd ??= auth()->user()->nama ?? 'Bunga Cempaka';
-    $data = require resource_path('views/hrd/partials/preview_data.php');
-    $pensiunanList ??= $data['pensiunan'];
-    $totalPensiunan ??= $data['summary']['total_pensiunan'];
-    $golonganOptions ??= $data['golongan_options'];
-    $statusOptions ??= $data['status_options'];
+    $data = $isPreview ? require resource_path('views/hrd/partials/preview_data.php') : [];
+    $pensiunanList ??= $data['pensiunan'] ?? collect();
+    $totalPensiunan ??= $data['summary']['total_pensiunan'] ?? 0;
+    $golonganOptions ??= $data['golongan_options'] ?? [];
+    $statusOptions ??= $data['status_options'] ?? [];
     $q ??= '';
     $statusFilter ??= '';
     $hasActiveFilter = $q !== '' || $statusFilter !== '';
-    $hasUpdateRoute = \Illuminate\Support\Facades\Route::has('preview.hrd.pensiunan.update');
-    $hasDestroyRoute = \Illuminate\Support\Facades\Route::has('preview.hrd.pensiunan.destroy');
+    $routePrefix = $isPreview ? 'preview.hrd' : 'hrd';
 @endphp
 
 @extends('layouts.app')
@@ -31,7 +31,7 @@
         </div>
 
         <div class="dash-header-actions">
-            <x-hrd-bell-link :count="$jumlahNotifikasiBelumDibaca ?? null" />
+            <x-hrd-bell-link :count="$jumlahNotifikasiBelumDibaca ?? null" :available="$isPreview" />
             <button
                 type="button"
                 class="btn btn-warning btn-login-primary px-3"
@@ -47,7 +47,7 @@
 
     {{-- Pencarian Nama / NIP & Filter Status --}}
     <section class="dash-panel mb-4" aria-label="Pencarian dan filter data pensiunan">
-        <form method="GET" action="{{ route('preview.hrd.pensiunan.index') }}" class="row g-2 align-items-end">
+        <form method="GET" action="{{ route($routePrefix . '.pensiunan.index') }}" class="row g-2 align-items-end">
             <div class="col-12 col-md-5">
                 <label for="hrdSearchInput" class="dash-form-label">Cari Nama atau NIP</label>
                 <div class="dash-search-box">
@@ -89,7 +89,7 @@
 
             <div class="col-6 col-md-2">
                 <a
-                    href="{{ route('preview.hrd.pensiunan.index') }}"
+                    href="{{ route($routePrefix . '.pensiunan.index') }}"
                     class="btn btn-outline-primary btn-login-outline w-100"
                 >
                     Reset
@@ -124,13 +124,9 @@
                     @forelse ($pensiunanList as $index => $row)
                         @php
                             $isAktif = strcasecmp((string) ($row['status'] ?? ''), 'Aktif') === 0;
-                            $updateUrl = $hasUpdateRoute
-                                ? route('preview.hrd.pensiunan.update', ['nip' => $row['nip']])
-                                : url('/preview/hrd/pensiunan/' . $row['nip']);
-                            $destroyUrl = $hasDestroyRoute
-                                ? route('preview.hrd.pensiunan.destroy', ['nip' => $row['nip']])
-                                : url('/preview/hrd/pensiunan/' . $row['nip']);
-                            $statusUrl = route('preview.hrd.pensiunan.status', ['nip' => $row['nip']]);
+                            $updateUrl = route($routePrefix . '.pensiunan.update', ['nip' => $row['nip']]);
+                            $destroyUrl = route($routePrefix . '.pensiunan.destroy', ['nip' => $row['nip']]);
+                            $statusUrl = route($routePrefix . '.pensiunan.status', ['nip' => $row['nip']]);
                             $tanggalFormatted = view('components.indonesian-date', ['date' => $row['tanggal_pensiunan'] ?? null])->render();
                         @endphp
                         <tr
@@ -225,5 +221,6 @@
     @include('hrd.partials.dialogs', [
         'golonganOptions' => $golonganOptions,
         'statusOptions' => $statusOptions,
+        'isPreview' => $isPreview,
     ])
 @endsection

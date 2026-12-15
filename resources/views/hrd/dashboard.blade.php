@@ -1,24 +1,28 @@
 @php
+    $isPreview = request()->routeIs('preview.hrd.*');
     $namaHrd ??= $name ?? (auth()->user()->nama ?? 'Bunga Cempaka');
-    $data = require resource_path('views/hrd/partials/preview_data.php');
+    $data = $isPreview ? require resource_path('views/hrd/partials/preview_data.php') : [];
 
-    $summary ??= $data['summary'];
-    $verifikasiSummary ??= $data['verifikasi_summary'];
-    $antreanVerifikasi ??= $data['antrean_verifikasi'];
-    $pensiunanBaru ??= $data['pensiunan_baru'];
-    $jumlahVerifikasiMenunggu ??= $data['jumlah_verifikasi_menunggu'];
-    $jumlahNotifikasiBelumDibaca ??= $data['jumlah_notifikasi_belum_dibaca'];
+    $summary ??= $data['summary'] ?? ['total_pensiunan' => 0, 'aktif_count' => 0, 'pensiun_count' => 0];
+    $verifikasiSummary ??= $data['verifikasi_summary'] ?? [
+        'menunggu_count' => 0, 'disetujui_count' => 0, 'ditolak_count' => 0, 'total_count' => 0,
+    ];
+    $antreanVerifikasi ??= $data['antrean_verifikasi'] ?? collect();
+    $pensiunanBaru ??= $data['pensiunan_baru'] ?? collect();
+    $jumlahVerifikasiMenunggu ??= $data['jumlah_verifikasi_menunggu'] ?? 0;
+    $jumlahNotifikasiBelumDibaca ??= $data['jumlah_notifikasi_belum_dibaca'] ?? 0;
 
-    $verifikasiUrl = \Illuminate\Support\Facades\Route::has('preview.hrd.verifikasi.index')
-        ? route('preview.hrd.verifikasi.index')
-        : url('/preview/hrd/verifikasi');
-    $rekeningUrl = \Illuminate\Support\Facades\Route::has('preview.hrd.rekening.index')
+    $verifikasiUrl = route('preview.hrd.verifikasi.index');
+    $rekeningUrl = $isPreview
         ? route('preview.hrd.rekening.index')
-        : url('/preview/hrd/rekening');
+        : route('hrd.rekening.index');
     $notifikasiUrl = \Illuminate\Support\Facades\Route::has('preview.hrd.notifikasi.index')
         ? route('preview.hrd.notifikasi.index')
         : url('/preview/hrd/notifikasi');
-    $tambahPensiunanUrl = route('preview.hrd.pensiunan.index', ['open' => 'tambah']);
+    $pensiunanIndexUrl = $isPreview ? route('preview.hrd.pensiunan.index') : route('hrd.pensiunan.index');
+    $tambahPensiunanUrl = $isPreview
+        ? route('preview.hrd.pensiunan.index', ['open' => 'tambah'])
+        : route('hrd.pensiunan.index', ['open' => 'tambah']);
 @endphp
 
 @extends('layouts.app')
@@ -43,11 +47,11 @@
         </div>
 
         <div class="dash-header-actions flex-wrap">
-            <x-hrd-bell-link :count="$jumlahNotifikasiBelumDibaca" />
+            <x-hrd-bell-link :count="$jumlahNotifikasiBelumDibaca" :available="$isPreview" />
 
             <a href="{{ $verifikasiUrl }}" class="btn btn-outline-primary btn-login-outline px-3">
                 <x-icon name="file-text" :size="17" />
-                <span>Tinjau Verifikasi ({{ $jumlahVerifikasiMenunggu }})</span>
+                <span>Tinjau Verifikasi ({{ $jumlahVerifikasiMenunggu }}){{ $isPreview ? '' : ' - Pratinjau' }}</span>
             </a>
 
             <a href="{{ $tambahPensiunanUrl }}" class="btn btn-warning btn-login-primary px-3">
@@ -56,6 +60,12 @@
             </a>
         </div>
     </header>
+
+    @unless ($isPreview)
+        <div class="alert alert-info" role="note">
+            Verifikasi berkas dan pusat notifikasi masih pratinjau; perubahan di sana belum disimpan ke database.
+        </div>
+    @endunless
 
     {{-- 3 Kartu KPI Utama (Tanpa Grafik) --}}
     <section class="row g-3 mb-4" aria-label="Ringkasan data pensiunan HRD">
@@ -185,7 +195,7 @@
                         <x-icon name="users" :size="19" />
                         <span>Pensiunan Baru Terdaftar</span>
                     </h2>
-                    <a href="{{ route('preview.hrd.pensiunan.index') }}" class="dash-panel-link">Buka Direktori →</a>
+                    <a href="{{ $pensiunanIndexUrl }}" class="dash-panel-link">Buka Direktori →</a>
                 </div>
 
                 <div class="d-flex flex-column gap-2">
@@ -220,7 +230,7 @@
                 </div>
 
                 <div class="d-flex flex-column gap-2">
-                    <a href="{{ route('preview.hrd.pensiunan.index') }}" class="hrd-quick-link">
+                    <a href="{{ $pensiunanIndexUrl }}" class="hrd-quick-link">
                         <span class="hrd-quick-icon">
                             <x-icon name="users" :size="18" />
                         </span>
@@ -247,7 +257,7 @@
                             <x-icon name="bell" :size="18" />
                         </span>
                         <span class="min-w-0 flex-grow-1">
-                            <span class="d-block fw-bold text-navy">Pusat Notifikasi</span>
+                            <span class="d-block fw-bold text-navy">Pusat Notifikasi{{ $isPreview ? '' : ' (Pratinjau)' }}</span>
                             <span class="d-block small text-muted">{{ $jumlahNotifikasiBelumDibaca }} notifikasi belum dibaca</span>
                         </span>
                         <x-icon name="chevron-right" :size="17" />
