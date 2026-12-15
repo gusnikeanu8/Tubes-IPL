@@ -64,6 +64,13 @@
             <x-alert type="success" :message="session('status')" />
         @endif
 
+        @if ($errors->hasAny(['aturan', 'gaji', 'tanggal_masuk', 'tanggal_pensiunan']))
+            <x-alert
+                type="danger"
+                :message="$errors->first('aturan') ?: ($errors->first('gaji') ?: ($errors->first('tanggal_masuk') ?: $errors->first('tanggal_pensiunan')))"
+            />
+        @endif
+
         {{-- 3 Kartu Ringkas --}}
         <section class="row g-3 mb-4" aria-label="Ringkasan perhitungan pensiun">
             <div class="col-12 col-md-4">
@@ -202,7 +209,17 @@
 
                             <div class="col-12 col-md-6">
                                 <label for="tanggal" class="dash-form-label">Tanggal Perhitungan</label>
-                                <input id="tanggal" name="tanggal" type="date" value="{{ old('tanggal', now()->format('Y-m-d')) }}" class="form-control dash-input" data-calc-tanggal>
+                                <input
+                                    id="tanggal"
+                                    name="tanggal"
+                                    type="date"
+                                    value="{{ old('tanggal', now()->format('Y-m-d')) }}"
+                                    class="form-control dash-input @error('tanggal') is-invalid @enderror"
+                                    data-calc-tanggal
+                                >
+                                @error('tanggal')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
                             </div>
 
                             <div class="col-6 col-md-3">

@@ -77,7 +77,7 @@
                         @enderror
                         <div class="form-text text-muted">
                             Hanya menampilkan pensiunan yang sudah memiliki hasil perhitungan UP &amp; UPMK.
-                            <a href="{{ route('preview.keuangan.perhitungan') }}" class="dash-panel-link ms-1">Buka Perhitungan →</a>
+                            <a href="{{ auth()->check() && Route::has('keuangan.perhitungan') ? route('keuangan.perhitungan') : route('preview.keuangan.perhitungan') }}" class="dash-panel-link ms-1">Buka Perhitungan →</a>
                         </div>
                     </div>
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KeuanganPerhitunganController;
 use App\Http\Controllers\PensiunanDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,9 +25,16 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:hrd')
         ->name('dashboard.hrd');
 
-    Route::get('/dashboard/keuangan', [DashboardController::class, 'show'])
-        ->middleware('role:keuangan')
-        ->name('dashboard.keuangan');
+    Route::middleware('role:keuangan')->group(function () {
+        Route::get('/dashboard/keuangan', [DashboardController::class, 'show'])
+            ->name('dashboard.keuangan');
+
+        Route::get('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'index'])
+            ->name('keuangan.perhitungan');
+
+        Route::post('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'store'])
+            ->name('keuangan.perhitungan.store');
+    });
 
     Route::middleware('role:pensiunan')->group(function () {
         Route::get('/dashboard/pensiunan', [PensiunanDashboardController::class, 'index'])
