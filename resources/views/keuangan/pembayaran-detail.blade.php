@@ -2,6 +2,10 @@
     $namaPetugas ??= auth()->user()->nama ?? 'Dinda Anggraini';
     $data = require resource_path('views/keuangan/partials/preview_data.php');
     $trx ??= $data['transactions'][0];
+    $statusAction ??= route('preview.keuangan.pembayaran.status', $trx['id']);
+    $pembayaranListHref = auth()->check() && Route::has('keuangan.pembayaran')
+        ? route('keuangan.pembayaran')
+        : route('preview.keuangan.pembayaran');
     $statusSlug = strtolower($trx['status']);
     $isDone = $statusSlug === 'berhasil';
     $canUpdateStatus = in_array($statusSlug, ['diproses', 'gagal'], true);
@@ -26,7 +30,7 @@
         </div>
 
         <div class="dash-header-actions no-print">
-            <a href="{{ route('preview.keuangan.pembayaran') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+            <a href="{{ $pembayaranListHref }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                 <x-icon name="arrow-left" :size="17" />
                 <span>Kembali ke Daftar</span>
             </a>
@@ -39,6 +43,10 @@
 
     @if (session('status'))
         <x-alert type="success" :message="session('status')" />
+    @endif
+
+    @if ($errors->has('status'))
+        <x-alert type="danger" :message="$errors->first('status')" />
     @endif
 
     {{-- Status Action Bar --}}
@@ -59,7 +67,7 @@
 
         @if ($canUpdateStatus)
             <div class="d-flex flex-wrap gap-2 no-print">
-                <form method="POST" action="{{ route('preview.keuangan.pembayaran.status', $trx['id']) }}" class="m-0">
+                <form method="POST" action="{{ $statusAction }}" class="m-0">
                     @csrf
                     <input type="hidden" name="status" value="Berhasil">
                     <button type="submit" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.55rem;">
@@ -69,7 +77,7 @@
                 </form>
 
                 @if ($statusSlug !== 'gagal')
-                    <form method="POST" action="{{ route('preview.keuangan.pembayaran.status', $trx['id']) }}" class="m-0">
+                    <form method="POST" action="{{ $statusAction }}" class="m-0">
                         @csrf
                         <input type="hidden" name="status" value="Gagal">
                         <button type="submit" class="btn btn-outline-danger px-3" style="min-height: 2.55rem; border-radius: 0.75rem; font-weight: 700;">

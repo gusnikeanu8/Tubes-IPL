@@ -109,7 +109,7 @@
         </div>
 
         <div class="dash-header-actions">
-            <a href="{{ route('preview.keuangan.perhitungan') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+            <a href="{{ auth()->check() && Route::has('keuangan.perhitungan') ? route('keuangan.perhitungan') : route('preview.keuangan.perhitungan') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                 <x-icon name="calculator" :size="17" />
                 <span>Hitung Pensiun</span>
             </a>

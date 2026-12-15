@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KeuanganPembayaranController;
+use App\Http\Controllers\KeuanganPerhitunganController;
 use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\PensiunanDashboardController;
 use Illuminate\Support\Facades\Route;
@@ -27,9 +29,26 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:hrd')
         ->name('dashboard.hrd');
 
-    Route::get('/dashboard/keuangan', [DashboardController::class, 'show'])
-        ->middleware('role:keuangan')
-        ->name('dashboard.keuangan');
+    Route::middleware('role:keuangan')->group(function () {
+        Route::get('/dashboard/keuangan', [DashboardController::class, 'show'])
+            ->name('dashboard.keuangan');
+
+        Route::get('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'index'])
+            ->name('keuangan.perhitungan');
+
+        Route::post('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'store'])
+            ->name('keuangan.perhitungan.store');
+
+        Route::get('/keuangan/pembayaran/buat', [KeuanganPembayaranController::class, 'create'])
+            ->name('keuangan.pembayaran.create');
+
+        Route::post('/keuangan/pembayaran', [KeuanganPembayaranController::class, 'store'])
+            ->name('keuangan.pembayaran.store');
+
+        Route::post('/keuangan/pembayaran/{id}/status', [KeuanganPembayaranController::class, 'updateStatus'])
+            ->whereNumber('id')
+            ->name('keuangan.pembayaran.status');
+    });
 
     Route::middleware('role:pensiunan')->group(function () {
         Route::get('/dashboard/pensiunan', [PensiunanDashboardController::class, 'index'])
