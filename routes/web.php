@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KeuanganPembayaranController;
 use App\Http\Controllers\KeuanganPerhitunganController;
 use App\Http\Controllers\PensiunanDashboardController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,16 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'store'])
             ->name('keuangan.perhitungan.store');
+
+        Route::get('/keuangan/pembayaran/buat', [KeuanganPembayaranController::class, 'create'])
+            ->name('keuangan.pembayaran.create');
+
+        Route::post('/keuangan/pembayaran', [KeuanganPembayaranController::class, 'store'])
+            ->name('keuangan.pembayaran.store');
+
+        Route::post('/keuangan/pembayaran/{id}/status', [KeuanganPembayaranController::class, 'updateStatus'])
+            ->whereNumber('id')
+            ->name('keuangan.pembayaran.status');
     });
 
     Route::middleware('role:pensiunan')->group(function () {

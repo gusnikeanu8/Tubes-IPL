@@ -4,6 +4,9 @@
     $kandidatPembayaran ??= $data['kandidat_pembayaran'];
     $selectedNip = old('nip', request('nip', $kandidatPembayaran[0]['nip'] ?? ''));
     $formAction ??= route('preview.keuangan.pembayaran.store');
+    $pembayaranListHref = auth()->check() && Route::has('keuangan.pembayaran')
+        ? route('keuangan.pembayaran')
+        : route('preview.keuangan.pembayaran');
 @endphp
 
 @extends('layouts.app')
@@ -26,7 +29,7 @@
             </div>
 
             <div class="dash-header-actions">
-                <a href="{{ route('preview.keuangan.pembayaran') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+                <a href="{{ $pembayaranListHref }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                     <x-icon name="arrow-left" :size="17" />
                     <span>Kembali ke Histori</span>
                 </a>
@@ -35,6 +38,13 @@
 
         @if (session('status'))
             <x-alert type="success" :message="session('status')" />
+        @endif
+
+        @if ($errors->hasAny(['id_perhitungan', 'pembayaran']))
+            <x-alert
+                type="danger"
+                :message="$errors->first('id_perhitungan') ?: $errors->first('pembayaran')"
+            />
         @endif
 
         <form method="POST" action="{{ $formAction }}" novalidate>
@@ -55,7 +65,7 @@
                     <div class="col-12">
                         <label for="nip" class="dash-form-label">Pensiunan / NIP *</label>
                         <select id="nip" name="nip" class="form-select dash-input @error('nip') is-invalid @enderror" data-create-select>
-                            @foreach ($kandidatPembayaran as $item)
+                            @forelse ($kandidatPembayaran as $item)
                                 <option
                                     value="{{ $item['nip'] }}"
                                     @selected($selectedNip == $item['nip'])
@@ -70,7 +80,9 @@
                                 >
                                     NIP {{ $item['nip'] }} — {{ $item['nama'] }} (ID Hitung #{{ $item['id_perhitungan'] }} · Hak: Rp {{ number_format($item['total'], 0, ',', '.') }})
                                 </option>
-                            @endforeach
+                            @empty
+                                <option value="">Belum ada hasil perhitungan yang tersedia untuk dicatat</option>
+                            @endforelse
                         </select>
                         @error('nip')
                             <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -201,10 +213,10 @@
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
-                    <a href="{{ route('preview.keuangan.pembayaran') }}" class="btn btn-outline-primary btn-login-outline px-4" style="min-height: 2.85rem;">
+                    <a href="{{ $pembayaranListHref }}" class="btn btn-outline-primary btn-login-outline px-4" style="min-height: 2.85rem;">
                         Batalkan
                     </a>
-                    <button type="submit" class="btn btn-warning btn-login-primary px-4" style="min-height: 2.85rem;">
+                    <button type="submit" class="btn btn-warning btn-login-primary px-4" style="min-height: 2.85rem;" @disabled(empty($kandidatPembayaran))>
                         <x-icon name="check-circle" :size="18" />
                         <span>Simpan Catatan Pembayaran</span>
                     </button>

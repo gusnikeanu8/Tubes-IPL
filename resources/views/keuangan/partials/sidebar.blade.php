@@ -9,6 +9,10 @@
         ? route('keuangan.perhitungan')
         : route('preview.keuangan.perhitungan');
 
+    $buatPembayaranHref = $isAuthenticatedKeuangan && Route::has('keuangan.pembayaran.create')
+        ? route('keuangan.pembayaran.create')
+        : route('preview.keuangan.pembayaran.create');
+
     $keuanganGroups = $menuGroups ?? [
         [
             'heading' => 'MENU UTAMA',
@@ -21,7 +25,7 @@
             'items' => [
                 ['key' => 'perhitungan', 'label' => 'Perhitungan Pensiun', 'icon' => 'calculator', 'href' => $perhitunganHref],
                 ['key' => 'pembayaran', 'label' => 'Histori Pembayaran', 'icon' => 'wallet', 'href' => route('preview.keuangan.pembayaran'), 'badge' => (string) ($pendingBadge ?? 2)],
-                ['key' => 'buat-pembayaran', 'label' => 'Catat Pembayaran', 'icon' => 'plus-circle', 'href' => route('preview.keuangan.pembayaran.create')],
+                ['key' => 'buat-pembayaran', 'label' => 'Catat Pembayaran', 'icon' => 'plus-circle', 'href' => $buatPembayaranHref],
                 ['key' => 'rekening', 'label' => 'Data Pensiunan & Gaji', 'icon' => 'users', 'href' => route('preview.keuangan.rekening')],
             ],
         ],

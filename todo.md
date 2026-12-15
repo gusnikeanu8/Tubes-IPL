@@ -50,18 +50,18 @@ Disusun berdasarkan **PRD Sistem Informasi Pembayaran Pensiunan PT Jasa Marga (P
 ## Fase 2: Validasi Nominal & Simulasi Pembayaran (PRD §2.1 #6, §4.5, §8, §9.5)
 
 ### 2.1 Validasi Server & Validasi Nominal (`StorePembayaranRequest`)
-- [ ] Validasi `nip` wajib diisi dan ada di tabel `pensiunan` (`exists:pensiunan,nip`).
-- [ ] Validasi `id_perhitungan` wajib diisi, ada di tabel `perhitungan_pensiun`, dan **diverifikasi memang milik `nip` yang dipilih**.
-- [ ] Implementasikan **validasi nominal (`jumlah`)**: wajib diisi, numerik, `> 0`, dan cocok/tidak melebihi `perhitungan_pensiun.total` (sesuai kesepakatan tim di PRD §10).
-- [ ] Validasi `tanggal` wajib diisi dengan format tanggal valid (`date`).
-- [ ] Validasi `no_referensi` wajib diisi, maksimal 50 karakter, dan unik (`unique:histori_pembayaran,no_referensi`).
-- [ ] Validasi `status` wajib salah satu dari `HistoriPembayaran::STATUSES` (`Berhasil`, `Diproses`, `Gagal`).
-- [ ] *(Sesuai keputusan tim PRD §10)* Tambahkan validasi pencegahan pembayaran ganda bila 1 `id_perhitungan` / `nip` sudah memiliki transaksi berstatus `Berhasil`.
+- [x] Validasi `nip` wajib diisi dan ada di tabel `pensiunan` (`exists:pensiunan,nip`).
+- [x] Validasi `id_perhitungan` wajib diisi, ada di tabel `perhitungan_pensiun`, dan **diverifikasi memang milik `nip` yang dipilih**.
+- [x] Implementasikan **validasi nominal (`jumlah`)**: wajib diisi, numerik, `> 0`, dan cocok/tidak melebihi `perhitungan_pensiun.total` (sesuai kesepakatan tim di PRD §10).
+- [x] Validasi `tanggal` wajib diisi dengan format tanggal valid (`date`).
+- [x] Validasi `no_referensi` wajib diisi, maksimal 50 karakter, dan unik (`unique:histori_pembayaran,no_referensi`).
+- [x] Validasi `status` wajib salah satu dari `HistoriPembayaran::STATUSES` (`Berhasil`, `Diproses`, `Gagal`).
+- [x] *(Sesuai keputusan tim PRD §10)* Tambahkan validasi pencegahan pembayaran ganda bila 1 `id_perhitungan` / `nip` sudah memiliki transaksi berstatus `Berhasil`.
 
 ### 2.2 Pencatatan & Simulasi Status Pembayaran (`KeuanganPembayaranController`)
-- [ ] Buat method `create()` untuk mengirim `$kandidatPembayaran` (dari `PerhitunganPensiun` + relasi `Pensiunan` termasuk info rekening) dan `$formAction` ke `keuangan/buat-pembayaran.blade.php`.
-- [ ] Buat method `store()` untuk menyimpan catatan pembayaran ke `histori_pembayaran` dengan `id_keuangan = auth()->id()` (tanpa transfer bank nyata).
-- [ ] Buat method `updateStatus()` untuk menyambungkan 2 form tombol simulasi ubah status (`Berhasil` / `Gagal`) di `keuangan/pembayaran-detail.blade.php`, lengkap dengan validasi `Rule::in(HistoriPembayaran::STATUSES)` dan update ke database.
+- [x] Buat method `create()` untuk mengirim `$kandidatPembayaran` (dari `PerhitunganPensiun` + relasi `Pensiunan` termasuk info rekening) dan `$formAction` ke `keuangan/buat-pembayaran.blade.php`.
+- [x] Buat method `store()` untuk menyimpan catatan pembayaran ke `histori_pembayaran` dengan `id_keuangan = auth()->id()` (tanpa transfer bank nyata).
+- [x] Buat method `updateStatus()` untuk menyambungkan 2 form tombol simulasi ubah status (`Berhasil` / `Gagal`) di `keuangan/pembayaran-detail.blade.php`, lengkap dengan validasi `Rule::in(HistoriPembayaran::STATUSES)` dan update ke database.
 
 ---
 
