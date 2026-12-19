@@ -2,9 +2,10 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\KeuanganPembayaranController;
 use App\Http\Controllers\KeuanganPerhitunganController;
-use App\Http\Controllers\HrdDashboardController;
+use App\Http\Controllers\PensiunanBerkasController;
 use App\Http\Controllers\PensiunanDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -66,6 +67,20 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/pensiunan/profil', [PensiunanDashboardController::class, 'profil'])
             ->name('pensiunan.profil');
+
+        Route::get('/pensiunan/berkas', [PensiunanBerkasController::class, 'index'])
+            ->name('pensiunan.berkas.index');
+
+        Route::post('/pensiunan/berkas', [PensiunanBerkasController::class, 'store'])
+            ->name('pensiunan.berkas.store');
+
+        Route::get('/pensiunan/berkas/{id}/unduh', [PensiunanBerkasController::class, 'download'])
+            ->whereNumber('id')
+            ->name('pensiunan.berkas.download');
+
+        Route::delete('/pensiunan/berkas/{id}', [PensiunanBerkasController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('pensiunan.berkas.destroy');
     });
 
     Route::middleware('role:hrd')->prefix('hrd')->name('hrd.')->group(function () {

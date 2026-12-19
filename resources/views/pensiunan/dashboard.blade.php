@@ -14,6 +14,8 @@
     $statusKepesertaan = $pensiunan?->status ?? 'Belum Terdaftar';
     $statusKepesertaanSlug = strtolower($statusKepesertaan) === 'aktif' ? 'aktif' : 'menunggu';
     $jumlahHistori = $ringkasanPembayaran['count_total'] ?? 0;
+    $ringkasanBerkas ??= ['total' => 0, 'menunggu' => 0, 'disetujui' => 0, 'ditolak' => 0, 'terunggah_unik' => 0, 'wajib_total' => 5];
+    $jumlahBerkasMenunggu ??= $ringkasanBerkas['menunggu'] ?? 0;
 
     $masaKerjaBulat = $perhitunganTerbaru?->masa_kerja_bulat ?? ($estimasiMasaKerja['tahun_bulat'] ?? null);
     $masaKerjaBulan = $perhitunganTerbaru?->masa_kerja ?? ($estimasiMasaKerja['total_bulan'] ?? null);
@@ -32,6 +34,7 @@
         'activeMenu' => 'dashboard',
         'namaPensiunan' => $namaPensiunan,
         'jumlahHistori' => $jumlahHistori,
+        'jumlahBerkasMenunggu' => $jumlahBerkasMenunggu,
     ])
 @endsection
 
@@ -330,7 +333,50 @@
                 </div>
             </section>
 
-            {{-- Baris 4: Histori Pembayaran Terbaru --}}
+            {{-- Baris 4: Status Pemberkasan & Verifikasi HRD --}}
+            <section class="dash-panel mb-4 no-print" id="status-pemberkasan" aria-label="Status pemberkasan pensiunan">
+                <div class="dash-panel-header flex-wrap">
+                    <h2 class="dash-panel-title">
+                        <x-icon name="file-text" :size="19" />
+                        <span>Pemberkasan &amp; Verifikasi HRD</span>
+                    </h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="dash-panel-chip">
+                            {{ $ringkasanBerkas['terunggah_unik'] }}/{{ $ringkasanBerkas['wajib_total'] }} Jenis Terunggah
+                        </span>
+                        <a href="{{ route('pensiunan.berkas.index') }}" class="btn btn-warning btn-login-primary btn-dash-sm px-3" style="min-height: 2.25rem;">
+                            <x-icon name="upload" :size="15" />
+                            <span>Kelola Berkas</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-4">
+                        <div class="queue-status-box">
+                            <div class="small fw-bold text-navy mb-1">Menunggu</div>
+                            <div class="queue-status-count hrd-count-warn">{{ $ringkasanBerkas['menunggu'] }}</div>
+                            <div class="text-muted small mt-1">Ditinjau HRD</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="queue-status-box">
+                            <div class="small fw-bold text-navy mb-1">Disetujui</div>
+                            <div class="queue-status-count hrd-count-success">{{ $ringkasanBerkas['disetujui'] }}</div>
+                            <div class="text-muted small mt-1">Berkas valid</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="queue-status-box">
+                            <div class="small fw-bold text-navy mb-1">Ditolak</div>
+                            <div class="queue-status-count text-danger">{{ $ringkasanBerkas['ditolak'] }}</div>
+                            <div class="text-muted small mt-1">Perlu unggah ulang</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {{-- Baris 5: Histori Pembayaran Terbaru --}}
             <section class="dash-panel" id="riwayat-penerimaan" aria-label="Histori pembayaran dana pensiun">
                 <div class="dash-panel-header">
                     <h2 class="dash-panel-title">

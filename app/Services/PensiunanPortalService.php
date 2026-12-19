@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BerkasPensiunan;
 use App\Models\HistoriPembayaran;
 use App\Models\Pensiunan;
 use App\Models\PerhitunganPensiun;
@@ -53,6 +54,7 @@ class PensiunanPortalService
                 'perhitungan.keuangan',
                 'historiPembayaran.keuangan',
                 'historiPembayaran.perhitungan',
+                'berkas.verifikator',
             ])
             ->where('id_user', $user->id)
             ->first();
@@ -65,6 +67,8 @@ class PensiunanPortalService
         $riwayatPerhitungan = $pensiunan?->perhitungan ?? collect();
         $perhitunganTerbaru = $riwayatPerhitungan->first();
         $historiPembayaran = $pensiunan?->historiPembayaran ?? collect();
+        $berkasList = $pensiunan?->berkas ?? collect();
+        $ringkasanBerkas = $this->ringkasBerkas($berkasList);
 
         return [
             'pensiunan' => $pensiunan,
@@ -78,6 +82,8 @@ class PensiunanPortalService
             'historiPembayaran' => $historiPembayaran,
             'pembayaranTerakhir' => $historiPembayaran->first(),
             'ringkasanPembayaran' => $this->ringkasPembayaran($historiPembayaran),
+            'ringkasanBerkas' => $ringkasanBerkas,
+            'jumlahBerkasMenunggu' => $ringkasanBerkas['menunggu'],
         ];
     }
 
@@ -99,6 +105,7 @@ class PensiunanPortalService
             ),
             'proporsi' => $this->hitungProporsi($perhitunganTerbaru),
             'jumlahHistori' => $pensiunan?->historiPembayaran->count() ?? 0,
+            'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan?->berkas ?? collect())['menunggu'],
         ];
     }
 
@@ -148,6 +155,7 @@ class PensiunanPortalService
             'historiPembayaran' => $filtered,
             'totalSemuaHistori' => $semuaHistori->count(),
             'ringkasanPembayaran' => $ringkasan,
+            'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan?->berkas ?? collect())['menunggu'],
             'filters' => [
                 'q' => $keyword,
                 'status' => $status !== '' ? $status : 'all',
@@ -170,6 +178,92 @@ class PensiunanPortalService
                 $pensiunan?->tanggal_pensiunan,
             ),
             'jumlahHistori' => $pensiunan?->historiPembayaran->count() ?? 0,
+            'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan?->berkas ?? collect())['menunggu'],
+        ];
+    }
+
+    public function buildBerkasData(User $user): array
+    {
+        $pensiunan = $this->resolvePensiunan($user);
+        $berkasList = $pensiunan?->berkas ?? collect();
+        $ringkasanBerkas = $this->ringkasBerkas($berkasList);
+        $checklist = $this->buildBerkasChecklist($berkasList);
+
+        return [
+            'user' => $user,
+            'pensiunan' => $pensiunan,
+            'berkasList' => $berkasList,
+            'checklist' => $checklist,
+            'ringkasanBerkas' => $ringkasanBerkas,
+            'jenisOptions' => BerkasPensiunan::JENIS_OPTIONS,
+            'jumlahHistori' => $pensiunan?->historiPembayaran->count() ?? 0,
+            'jumlahBerkasMenunggu' => $ringkasanBerkas['menunggu'],
+        ];
+    }
+
+    public function findOwnedBerkas(User $user, int $idBerkas): BerkasPensiunan
+    {
+        $pensiunan = $this->resolvePensiunan($user);
+        $berkas = BerkasPensiunan::query()->findOrFail($idBerkas);
+
+        abort_if(
+            ! $pensiunan || $berkas->nip !== $pensiunan->nip,
+            403,
+            'Anda tidak memiliki akses ke berkas ini.',
+        );
+
+        return $berkas;
+    }
+
+    /**
+     * @return array<int, array{jenis_berkas: string, berkas: ?BerkasPensiunan, status: string, bisa_upload: bool}>
+     */
+    public function buildBerkasChecklist(Collection $berkasList): array
+    {
+        $checklist = [];
+
+        foreach (BerkasPensiunan::JENIS_OPTIONS as $jenis) {
+            /** @var BerkasPensiunan|null $latest */
+            $latest = $berkasList->firstWhere('jenis_berkas', $jenis);
+            $status = $latest?->status ?? 'Belum Diunggah';
+            $bisaUpload = ! $latest || $latest->isDitolak();
+
+            $checklist[] = [
+                'jenis_berkas' => $jenis,
+                'berkas' => $latest,
+                'status' => $status,
+                'bisa_upload' => $bisaUpload,
+            ];
+        }
+
+        return $checklist;
+    }
+
+    /**
+     * @return array{total: int, menunggu: int, disetujui: int, ditolak: int, terunggah_unik: int, wajib_total: int}
+     */
+    public function ringkasBerkas(Collection $berkasList): array
+    {
+        $menunggu = $berkasList->filter(fn (BerkasPensiunan $b): bool => $b->isMenunggu())->count();
+        $disetujui = $berkasList->filter(fn (BerkasPensiunan $b): bool => $b->isDisetujui())->count();
+        $ditolak = $berkasList->filter(fn (BerkasPensiunan $b): bool => $b->isDitolak())->count();
+
+        $terunggahUnik = collect(BerkasPensiunan::JENIS_OPTIONS)
+            ->filter(function (string $jenis) use ($berkasList): bool {
+                /** @var BerkasPensiunan|null $latest */
+                $latest = $berkasList->firstWhere('jenis_berkas', $jenis);
+
+                return $latest !== null && ! $latest->isDitolak();
+            })
+            ->count();
+
+        return [
+            'total' => $berkasList->count(),
+            'menunggu' => $menunggu,
+            'disetujui' => $disetujui,
+            'ditolak' => $ditolak,
+            'terunggah_unik' => $terunggahUnik,
+            'wajib_total' => count(BerkasPensiunan::JENIS_OPTIONS),
         ];
     }
 
@@ -196,6 +290,7 @@ class PensiunanPortalService
             'pensiunan' => $pensiunan,
             'pembayaran' => $pembayaran,
             'jumlahHistori' => $pensiunan->historiPembayaran->count(),
+            'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan->berkas)['menunggu'],
         ];
     }
 

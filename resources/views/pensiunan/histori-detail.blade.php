@@ -14,6 +14,7 @@
         'activeMenu' => 'histori',
         'namaPensiunan' => $pensiunan->nama,
         'jumlahHistori' => $jumlahHistori ?? 0,
+        'jumlahBerkasMenunggu' => $jumlahBerkasMenunggu ?? 0,
     ])
 @endsection
 

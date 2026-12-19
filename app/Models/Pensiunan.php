@@ -73,4 +73,11 @@ class Pensiunan extends Model
             ->orderByDesc('tanggal')
             ->orderByDesc('id_pembayaran');
     }
+
+    public function berkas(): HasMany
+    {
+        return $this->hasMany(BerkasPensiunan::class, 'nip', 'nip')
+            ->orderByDesc('tanggal_diajukan')
+            ->orderByDesc('id_berkas');
+    }
 }

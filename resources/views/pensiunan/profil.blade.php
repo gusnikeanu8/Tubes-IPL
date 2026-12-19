@@ -13,6 +13,7 @@
         'activeMenu' => 'profil',
         'namaPensiunan' => $namaPensiunan,
         'jumlahHistori' => $jumlahHistori ?? 0,
+        'jumlahBerkasMenunggu' => $jumlahBerkasMenunggu ?? 0,
     ])
 @endsection
 
