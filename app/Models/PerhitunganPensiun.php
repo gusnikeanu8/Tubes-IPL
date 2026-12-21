@@ -69,8 +69,8 @@ class PerhitunganPensiun extends Model
         return $this->belongsTo(User::class, 'id_keuangan', 'id');
     }
 
-    public function historiPembayaran(): HasMany
+    public function rekapPencairan(): HasMany
     {
-        return $this->hasMany(HistoriPembayaran::class, 'id_perhitungan', 'id_perhitungan');
+        return $this->hasMany(RekapPencairan::class, 'id_perhitungan', 'id_perhitungan');
     }
 }

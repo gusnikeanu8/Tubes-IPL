@@ -1,5 +1,5 @@
 @php
-    use App\Models\HistoriPembayaran;
+    use App\Models\RekapPencairan;
     use App\Services\PensiunanPortalService;
 
     $namaPensiunan = $pensiunan?->nama ?? auth()->user()->nama;
@@ -7,13 +7,13 @@
 
 @extends('layouts.app')
 
-@section('title', 'Histori Pembayaran - JM RetirePlan')
+@section('title', 'Status Pencairan - JM RetirePlan')
 
 @section('sidebar')
     @include('pensiunan.partials.sidebar', [
         'activeMenu' => 'histori',
         'namaPensiunan' => $namaPensiunan,
-        'jumlahHistori' => $totalSemuaHistori ?? 0,
+        'jumlahHistori' => $totalSemuaPencairan ?? 0,
         'jumlahBerkasMenunggu' => $jumlahBerkasMenunggu ?? 0,
     ])
 @endsection
@@ -22,12 +22,12 @@
     <div data-histori-page>
         <header class="dash-header">
             <div>
-                <h1 class="dash-greeting">Histori Pembayaran Pensiun</h1>
+                <h1 class="dash-greeting">Status Pengajuan &amp; Rekap Pencairan</h1>
                 <p class="dash-subtitle">
                     @if ($pensiunan)
-                        Daftar catatan pembayaran oleh Divisi Keuangan untuk NIP {{ $pensiunan->nip }}
+                        Progres persetujuan cabang dan pengiriman rekap ke Kantor Pusat untuk NIP {{ $pensiunan->nip }}
                     @else
-                        Catatan histori pembayaran milik akun Anda
+                        Status pengajuan pencairan milik akun Anda
                     @endif
                 </p>
             </div>
@@ -39,7 +39,7 @@
                 </a>
                 <button type="button" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.65rem;" data-print-report>
                     <x-icon name="printer" :size="18" />
-                    <span>Cetak Histori</span>
+                    <span>Cetak Status</span>
                 </button>
             </div>
         </header>
@@ -49,17 +49,17 @@
                 Akun Anda belum terhubung dengan data pensiunan. Silakan hubungi bagian HRD untuk verifikasi data.
             </div>
         @else
-            {{-- Ringkasan Nominal per Status --}}
-            <section class="row g-3 mb-4" aria-label="Ringkasan status pembayaran">
+            {{-- Ringkasan Nominal per Status Pencairan --}}
+            <section class="row g-3 mb-4" aria-label="Ringkasan status pencairan">
                 <div class="col-12 col-md-4">
-                    <article class="kpi-card kpi-card--success">
+                    <article class="kpi-card kpi-card--ocean">
                         <div>
-                            <div class="kpi-icon-badge kpi-icon-badge--success">
-                                <x-icon name="check-circle" :size="20" />
+                            <div class="kpi-icon-badge kpi-icon-badge--ocean">
+                                <x-icon name="wallet" :size="20" />
                             </div>
-                            <p class="kpi-label">Total Pembayaran Berhasil</p>
-                            <p class="kpi-value mb-1">{{ PensiunanPortalService::formatRupiah($ringkasanPembayaran['total_berhasil']) }}</p>
-                            <p class="kpi-meta kpi-meta--up mb-0">{{ $ringkasanPembayaran['count_berhasil'] }} transaksi berhasil</p>
+                            <p class="kpi-label">Total Diajukan</p>
+                            <p class="kpi-value mb-1">{{ PensiunanPortalService::formatRupiah($ringkasanPencairan['total_diajukan']) }}</p>
+                            <p class="kpi-meta kpi-meta--warn mb-0">{{ $ringkasanPencairan['count_total'] }} pengajuan tercatat</p>
                         </div>
                     </article>
                 </div>
@@ -70,50 +70,50 @@
                             <div class="kpi-icon-badge kpi-icon-badge--amber">
                                 <x-icon name="clock" :size="20" />
                             </div>
-                            <p class="kpi-label">Sedang Diproses</p>
-                            <p class="kpi-value mb-1">{{ PensiunanPortalService::formatRupiah($ringkasanPembayaran['total_diproses']) }}</p>
-                            <p class="kpi-meta kpi-meta--warn mb-0">{{ $ringkasanPembayaran['count_diproses'] }} transaksi diproses</p>
+                            <p class="kpi-label">Disetujui Cabang</p>
+                            <p class="kpi-value mb-1">{{ PensiunanPortalService::formatRupiah($ringkasanPencairan['total_disetujui']) }}</p>
+                            <p class="kpi-meta kpi-meta--warn mb-0">{{ $ringkasanPencairan['count_disetujui'] }} menunggu ekspor ke pusat</p>
                         </div>
                     </article>
                 </div>
 
                 <div class="col-12 col-md-4">
-                    <article class="kpi-card kpi-card--ocean">
+                    <article class="kpi-card kpi-card--success">
                         <div>
-                            <div class="kpi-icon-badge kpi-icon-badge--ocean">
-                                <x-icon name="alert-circle" :size="20" />
+                            <div class="kpi-icon-badge kpi-icon-badge--success">
+                                <x-icon name="check-circle" :size="20" />
                             </div>
-                            <p class="kpi-label">Pembayaran Gagal</p>
-                            <p class="kpi-value mb-1">{{ PensiunanPortalService::formatRupiah($ringkasanPembayaran['total_gagal']) }}</p>
-                            <p class="kpi-meta kpi-meta--warn mb-0">{{ $ringkasanPembayaran['count_gagal'] }} transaksi gagal</p>
+                            <p class="kpi-label">Diekspor ke Pusat</p>
+                            <p class="kpi-value mb-1">{{ PensiunanPortalService::formatRupiah($ringkasanPencairan['total_diekspor']) }}</p>
+                            <p class="kpi-meta kpi-meta--up mb-0">{{ $ringkasanPencairan['count_diekspor'] }} rekap dikirim ke Kantor Pusat</p>
                         </div>
                     </article>
                 </div>
             </section>
 
-            {{-- Filter & Tabel Histori --}}
-            <section class="dash-panel" aria-label="Daftar histori pembayaran">
+            {{-- Filter & Tabel Status Pencairan --}}
+            <section class="dash-panel" aria-label="Daftar status rekap pencairan">
                 <div class="dash-panel-header">
                     <h2 class="dash-panel-title">
                         <x-icon name="history" :size="19" />
-                        <span>Catatan Transaksi Pembayaran</span>
+                        <span>Daftar Pengajuan &amp; Rekap Pencairan</span>
                     </h2>
                     <span class="dash-panel-chip" data-report-count>
-                        Menampilkan {{ $historiPembayaran->count() }} dari {{ $totalSemuaHistori }} transaksi
+                        Menampilkan {{ $rekapPencairan->count() }} dari {{ $totalSemuaPencairan }} data
                     </span>
                 </div>
 
-                @if ($totalSemuaHistori > 0)
+                @if ($totalSemuaPencairan > 0)
                     <form method="GET" action="{{ route('pensiunan.histori') }}" class="row g-2 align-items-end mb-3 no-print">
                         <div class="col-12 col-md-4">
-                            <label for="filter-q" class="form-label small fw-semibold text-muted mb-1">Cari No. Referensi / Petugas</label>
+                            <label for="filter-q" class="form-label small fw-semibold text-muted mb-1">Cari Periode / Petugas</label>
                             <input
                                 id="filter-q"
                                 type="text"
                                 name="q"
                                 value="{{ $filters['q'] }}"
                                 class="form-control dash-search-input"
-                                placeholder="Cari no. referensi atau petugas..."
+                                placeholder="Cari periode (2026-12) atau petugas..."
                                 data-report-search
                             >
                         </div>
@@ -122,7 +122,7 @@
                             <label for="filter-status" class="form-label small fw-semibold text-muted mb-1">Status</label>
                             <select id="filter-status" name="status" class="form-select dash-search-input" data-report-status>
                                 <option value="all" @selected($filters['status'] === 'all')>Semua Status</option>
-                                @foreach (HistoriPembayaran::STATUSES as $statusOption)
+                                @foreach (RekapPencairan::STATUSES as $statusOption)
                                     <option value="{{ strtolower($statusOption) }}" @selected(strcasecmp($filters['status'], $statusOption) === 0)>
                                         {{ $statusOption }}
                                     </option>
@@ -151,12 +151,12 @@
                     </form>
                 @endif
 
-                @if ($historiPembayaran->isEmpty())
+                @if ($rekapPencairan->isEmpty())
                     <div class="text-center text-muted py-5">
-                        @if ($totalSemuaHistori === 0)
-                            Belum ada histori pembayaran yang tersedia untuk akun Anda.
+                        @if ($totalSemuaPencairan === 0)
+                            Belum ada data persetujuan pencairan yang tersedia untuk akun Anda.
                         @else
-                            Tidak ada catatan histori pembayaran yang sesuai dengan filter pencarian Anda.
+                            Tidak ada data rekap pencairan yang sesuai dengan filter pencarian Anda.
                         @endif
                     </div>
                 @else
@@ -164,8 +164,8 @@
                         <table class="table dash-table">
                             <thead>
                                 <tr>
-                                    <th>No. Referensi</th>
-                                    <th>Tanggal</th>
+                                    <th>Periode Bulan</th>
+                                    <th>Tgl Disetujui</th>
                                     <th>ID Perhitungan</th>
                                     <th>Rekening Terdaftar</th>
                                     <th>Petugas Keuangan</th>
@@ -175,32 +175,35 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($historiPembayaran as $row)
+                                @foreach ($rekapPencairan as $row)
                                     @php
-                                        $statusSlug = strtolower($row->status);
-                                        $tanggalFmt = PensiunanPortalService::formatTanggal($row->tanggal);
+                                        $statusSlug = str_replace(' ', '-', strtolower($row->status));
+                                        $tanggalFmt = PensiunanPortalService::formatTanggal($row->tanggal_disetujui);
+                                        $eksporFmt = $row->tanggal_ekspor ? PensiunanPortalService::formatTanggal($row->tanggal_ekspor) : 'Menunggu ekspor ke pusat';
+                                        $periodeFmt = PensiunanPortalService::formatPeriode($row->periode_bulan);
                                         $jumlahFmt = PensiunanPortalService::formatRupiah($row->jumlah);
                                         $petugasLabel = $row->keuangan ? "{$row->keuangan->nama} (#{$row->id_keuangan})" : "#{$row->id_keuangan}";
-                                        $searchText = implode(' ', [$row->no_referensi, $row->status, $petugasLabel]);
+                                        $searchText = implode(' ', [$row->periode_bulan, $periodeFmt, $row->status, $petugasLabel]);
                                     @endphp
                                     <tr
                                         data-report-row
                                         data-search-text="{{ $searchText }}"
-                                        data-ref="{{ $row->no_referensi }}"
-                                        data-date="{{ $row->tanggal?->format('Y-m-d') }}"
+                                        data-periode="{{ $periodeFmt }}"
+                                        data-date="{{ $row->tanggal_disetujui?->format('Y-m-d') }}"
                                         data-date-label="{{ $tanggalFmt }}"
+                                        data-ekspor-label="{{ $eksporFmt }}"
                                         data-nip="{{ $pensiunan->nip }}"
                                         data-nama="{{ $pensiunan->nama }}"
                                         data-bank="{{ $pensiunan->nama_bank ?? '-' }}"
                                         data-rek="{{ $pensiunan->nomor_rekening ?? '-' }}"
                                         data-petugas="{{ $petugasLabel }}"
-                                        data-status="{{ $statusSlug }}"
+                                        data-status="{{ strtolower($row->status) }}"
                                         data-status-label="{{ $row->status }}"
                                         data-jumlah-fmt="{{ $jumlahFmt }}"
                                     >
-                                        <td class="fw-bold text-nowrap">{{ $row->no_referensi }}</td>
+                                        <td class="fw-bold text-nowrap">{{ $periodeFmt }} ({{ $row->periode_bulan }})</td>
                                         <td class="text-nowrap">{{ $tanggalFmt }}</td>
-                                        <td class="text-nowrap">#{{ $row->id_perhitungan }}</td>
+                                        <td class="fw-semibold text-nowrap">#{{ $row->id_perhitungan }}</td>
                                         <td class="text-nowrap">{{ $pensiunan->nama_bank ?? '-' }} · {{ $pensiunan->nomor_rekening ?? '-' }}</td>
                                         <td class="text-nowrap">{{ $petugasLabel }}</td>
                                         <td>
@@ -210,10 +213,10 @@
                                         <td class="text-end no-print text-nowrap">
                                             <div class="d-inline-flex gap-1">
                                                 <button type="button" class="btn btn-outline-primary btn-dash-sm" data-receipt-open>
-                                                    Lihat Slip
+                                                    Ringkasan
                                                 </button>
-                                                <a href="{{ route('pensiunan.histori.show', $row->id_pembayaran) }}" class="btn btn-outline-primary btn-dash-sm">
-                                                    Cetak Slip
+                                                <a href="{{ route('pensiunan.histori.show', $row->id_pencairan) }}" class="btn btn-outline-primary btn-dash-sm">
+                                                    Detail
                                                 </a>
                                             </div>
                                         </td>
@@ -221,7 +224,7 @@
                                 @endforeach
                                 <tr class="d-none" data-report-empty>
                                     <td colspan="8" class="text-center text-muted py-4">
-                                        Tidak ada catatan histori pembayaran yang sesuai dengan filter.
+                                        Tidak ada data rekap pencairan yang sesuai dengan filter pencarian Anda.
                                     </td>
                                 </tr>
                             </tbody>
@@ -229,8 +232,8 @@
                     </div>
                 @endif
             </section>
-
-            @include('pensiunan.partials.receipt-modal', ['pensiunan' => $pensiunan])
         @endif
     </div>
+
+    @include('pensiunan.partials.receipt-modal', ['pensiunan' => $pensiunan])
 @endsection

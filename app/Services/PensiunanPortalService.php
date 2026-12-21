@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Models\BerkasPensiunan;
-use App\Models\HistoriPembayaran;
 use App\Models\Pensiunan;
 use App\Models\PerhitunganPensiun;
+use App\Models\RekapPencairan;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -52,8 +52,8 @@ class PensiunanPortalService
                 'perhitungan.aturan',
                 'perhitungan.gaji',
                 'perhitungan.keuangan',
-                'historiPembayaran.keuangan',
-                'historiPembayaran.perhitungan',
+                'rekapPencairan.keuangan',
+                'rekapPencairan.perhitungan',
                 'berkas.verifikator',
             ])
             ->where('id_user', $user->id)
@@ -66,7 +66,7 @@ class PensiunanPortalService
         $gaji = $pensiunan?->gaji;
         $riwayatPerhitungan = $pensiunan?->perhitungan ?? collect();
         $perhitunganTerbaru = $riwayatPerhitungan->first();
-        $historiPembayaran = $pensiunan?->historiPembayaran ?? collect();
+        $rekapPencairan = $pensiunan?->rekapPencairan ?? collect();
         $berkasList = $pensiunan?->berkas ?? collect();
         $ringkasanBerkas = $this->ringkasBerkas($berkasList);
 
@@ -79,9 +79,9 @@ class PensiunanPortalService
                 $pensiunan?->tanggal_pensiunan,
             ),
             'proporsi' => $this->hitungProporsi($perhitunganTerbaru),
-            'historiPembayaran' => $historiPembayaran,
-            'pembayaranTerakhir' => $historiPembayaran->first(),
-            'ringkasanPembayaran' => $this->ringkasPembayaran($historiPembayaran),
+            'rekapPencairan' => $rekapPencairan,
+            'pencairanTerakhir' => $rekapPencairan->first(),
+            'ringkasanPencairan' => $this->ringkasPencairan($rekapPencairan),
             'ringkasanBerkas' => $ringkasanBerkas,
             'jumlahBerkasMenunggu' => $ringkasanBerkas['menunggu'],
         ];
@@ -104,7 +104,7 @@ class PensiunanPortalService
                 $pensiunan?->tanggal_pensiunan,
             ),
             'proporsi' => $this->hitungProporsi($perhitunganTerbaru),
-            'jumlahHistori' => $pensiunan?->historiPembayaran->count() ?? 0,
+            'jumlahHistori' => $pensiunan?->rekapPencairan->count() ?? 0,
             'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan?->berkas ?? collect())['menunggu'],
         ];
     }
@@ -112,19 +112,20 @@ class PensiunanPortalService
     public function buildHistoriData(User $user, array $filters = []): array
     {
         $pensiunan = $this->resolvePensiunan($user);
-        $semuaHistori = $pensiunan?->historiPembayaran ?? collect();
-        $ringkasan = $this->ringkasPembayaran($semuaHistori);
+        $semuaPencairan = $pensiunan?->rekapPencairan ?? collect();
+        $ringkasan = $this->ringkasPencairan($semuaPencairan);
 
         $keyword = trim((string) ($filters['q'] ?? ''));
         $status = (string) ($filters['status'] ?? 'all');
         $from = (string) ($filters['from'] ?? '');
         $to = (string) ($filters['to'] ?? '');
 
-        $filtered = $semuaHistori->filter(function (HistoriPembayaran $row) use ($keyword, $status, $from, $to): bool {
+        $filtered = $semuaPencairan->filter(function (RekapPencairan $row) use ($keyword, $status, $from, $to): bool {
             if ($keyword !== '') {
                 $needle = mb_strtolower($keyword);
                 $haystack = mb_strtolower(implode(' ', [
-                    $row->no_referensi,
+                    $row->periode_bulan,
+                    self::formatPeriode($row->periode_bulan),
                     $row->status,
                     $row->keuangan?->nama ?? '',
                 ]));
@@ -138,7 +139,7 @@ class PensiunanPortalService
                 return false;
             }
 
-            $dateIso = $row->tanggal?->format('Y-m-d') ?? '';
+            $dateIso = $row->tanggal_disetujui?->format('Y-m-d') ?? '';
             if ($from !== '' && $dateIso < $from) {
                 return false;
             }
@@ -152,9 +153,9 @@ class PensiunanPortalService
 
         return [
             'pensiunan' => $pensiunan,
-            'historiPembayaran' => $filtered,
-            'totalSemuaHistori' => $semuaHistori->count(),
-            'ringkasanPembayaran' => $ringkasan,
+            'rekapPencairan' => $filtered,
+            'totalSemuaPencairan' => $semuaPencairan->count(),
+            'ringkasanPencairan' => $ringkasan,
             'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan?->berkas ?? collect())['menunggu'],
             'filters' => [
                 'q' => $keyword,
@@ -177,7 +178,7 @@ class PensiunanPortalService
                 $pensiunan?->tanggal_masuk,
                 $pensiunan?->tanggal_pensiunan,
             ),
-            'jumlahHistori' => $pensiunan?->historiPembayaran->count() ?? 0,
+            'jumlahHistori' => $pensiunan?->rekapPencairan->count() ?? 0,
             'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan?->berkas ?? collect())['menunggu'],
         ];
     }
@@ -196,7 +197,7 @@ class PensiunanPortalService
             'checklist' => $checklist,
             'ringkasanBerkas' => $ringkasanBerkas,
             'jenisOptions' => BerkasPensiunan::JENIS_OPTIONS,
-            'jumlahHistori' => $pensiunan?->historiPembayaran->count() ?? 0,
+            'jumlahHistori' => $pensiunan?->rekapPencairan->count() ?? 0,
             'jumlahBerkasMenunggu' => $ringkasanBerkas['menunggu'],
         ];
     }
@@ -267,29 +268,29 @@ class PensiunanPortalService
         ];
     }
 
-    public function findOwnedHistori(User $user, int $idPembayaran): array
+    public function findOwnedHistori(User $user, int $idPencairan): array
     {
         $pensiunan = $this->resolvePensiunan($user);
 
-        $pembayaran = HistoriPembayaran::query()
+        $pencairan = RekapPencairan::query()
             ->with([
                 'pensiunan',
                 'perhitungan.aturan',
                 'perhitungan.gaji',
                 'keuangan',
             ])
-            ->findOrFail($idPembayaran);
+            ->findOrFail($idPencairan);
 
         abort_if(
-            ! $pensiunan || $pembayaran->nip !== $pensiunan->nip,
+            ! $pensiunan || $pencairan->nip !== $pensiunan->nip,
             403,
-            'Anda tidak memiliki akses ke histori pembayaran ini.',
+            'Anda tidak memiliki akses ke data rekap pencairan ini.',
         );
 
         return [
             'pensiunan' => $pensiunan,
-            'pembayaran' => $pembayaran,
-            'jumlahHistori' => $pensiunan->historiPembayaran->count(),
+            'pencairan' => $pencairan,
+            'jumlahHistori' => $pensiunan->rekapPencairan->count(),
             'jumlahBerkasMenunggu' => $this->ringkasBerkas($pensiunan->berkas)['menunggu'],
         ];
     }
@@ -335,20 +336,18 @@ class PensiunanPortalService
         ];
     }
 
-    public function ringkasPembayaran(Collection $histori): array
+    public function ringkasPencairan(Collection $rekap): array
     {
-        $berhasil = $histori->where('status', HistoriPembayaran::STATUS_BERHASIL);
-        $diproses = $histori->where('status', HistoriPembayaran::STATUS_DIPROSES);
-        $gagal = $histori->where('status', HistoriPembayaran::STATUS_GAGAL);
+        $diekspor = $rekap->where('status', RekapPencairan::STATUS_DIEKSPOR);
+        $disetujui = $rekap->where('status', RekapPencairan::STATUS_DISETUJUI);
 
         return [
-            'total_berhasil' => (float) $berhasil->sum(fn (HistoriPembayaran $row) => (float) $row->jumlah),
-            'total_diproses' => (float) $diproses->sum(fn (HistoriPembayaran $row) => (float) $row->jumlah),
-            'total_gagal' => (float) $gagal->sum(fn (HistoriPembayaran $row) => (float) $row->jumlah),
-            'count_berhasil' => $berhasil->count(),
-            'count_diproses' => $diproses->count(),
-            'count_gagal' => $gagal->count(),
-            'count_total' => $histori->count(),
+            'total_diekspor' => (float) $diekspor->sum(fn (RekapPencairan $row) => (float) $row->jumlah),
+            'total_disetujui' => (float) $disetujui->sum(fn (RekapPencairan $row) => (float) $row->jumlah),
+            'total_diajukan' => (float) $rekap->sum(fn (RekapPencairan $row) => (float) $row->jumlah),
+            'count_diekspor' => $diekspor->count(),
+            'count_disetujui' => $disetujui->count(),
+            'count_total' => $rekap->count(),
         ];
     }
 
@@ -371,5 +370,16 @@ class PensiunanPortalService
         $bulan = $bulanMap[(int) $date->format('n')] ?? $date->format('M');
 
         return $date->format('d').' '.$bulan.' '.$date->format('Y');
+    }
+
+    public static function formatPeriode(?string $periodeBulan): string
+    {
+        if (! $periodeBulan || ! preg_match('/^(\d{4})-(\d{2})$/', $periodeBulan, $matches)) {
+            return $periodeBulan ?: '-';
+        }
+
+        $bulan = self::BULAN_PANJANG[(int) $matches[2]] ?? $matches[2];
+
+        return $bulan.' '.$matches[1];
     }
 }

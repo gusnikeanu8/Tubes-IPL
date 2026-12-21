@@ -3,6 +3,22 @@ const formatRupiah = (amount) => {
     return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(num));
 };
 
+const syncExportHref = (exportLink, params) => {
+    if (!exportLink) return;
+    const baseHref = exportLink.dataset.baseHref || exportLink.getAttribute('href') || '#';
+    const url = new URL(baseHref, window.location.origin);
+
+    Object.entries(params).forEach(([key, value]) => {
+        if (value && value !== 'all') {
+            url.searchParams.set(key, value);
+        } else {
+            url.searchParams.delete(key);
+        }
+    });
+
+    exportLink.setAttribute('href', url.pathname + url.search);
+};
+
 const initPembayaranList = () => {
     const root = document.querySelector('[data-pembayaran-list]');
     if (!root) {
@@ -10,28 +26,25 @@ const initPembayaranList = () => {
     }
 
     const searchInput = root.querySelector('[data-pay-list-search]');
+    const periodeSelect = root.querySelector('[data-pay-list-periode]');
     const statusSelect = root.querySelector('[data-pay-list-status]');
-    const dateFrom = root.querySelector('[data-pay-list-from]');
-    const dateTo = root.querySelector('[data-pay-list-to]');
     const resetBtn = root.querySelector('[data-pay-list-reset]');
     const countEl = root.querySelector('[data-pay-list-count]');
+    const exportLink = root.querySelector('[data-pay-export-xlsx]');
     const rows = root.querySelectorAll('[data-pay-list-row]');
     const emptyRow = root.querySelector('[data-pay-list-empty]');
 
     const applyFilter = () => {
         const keyword = (searchInput?.value || '').trim().toLowerCase();
+        const periode = (periodeSelect?.value || 'all').toLowerCase();
         const status = (statusSelect?.value || 'all').toLowerCase();
-        const from = dateFrom?.value || '';
-        const to = dateTo?.value || '';
         let visible = 0;
 
         rows.forEach((row) => {
             const textOk = !keyword || (row.dataset.searchText || '').toLowerCase().includes(keyword);
+            const periodeOk = periode === 'all' || (row.dataset.periode || '').toLowerCase() === periode;
             const statusOk = status === 'all' || (row.dataset.status || '').toLowerCase() === status;
-            const rowDate = row.dataset.date || '';
-            const fromOk = !from || rowDate >= from;
-            const toOk = !to || rowDate <= to;
-            const show = textOk && statusOk && fromOk && toOk;
+            const show = textOk && periodeOk && statusOk;
 
             row.classList.toggle('d-none', !show);
             if (show) visible += 1;
@@ -39,20 +52,26 @@ const initPembayaranList = () => {
 
         if (emptyRow) emptyRow.classList.toggle('d-none', visible > 0);
         if (countEl) countEl.textContent = `Menampilkan ${visible} dari ${rows.length} data`;
+
+        syncExportHref(exportLink, {
+            periode: periodeSelect?.value || 'all',
+            status: statusSelect?.value || 'all',
+        });
     };
 
-    [searchInput, statusSelect, dateFrom, dateTo].forEach((el) => {
+    [searchInput, periodeSelect, statusSelect].forEach((el) => {
         el?.addEventListener('input', applyFilter);
         el?.addEventListener('change', applyFilter);
     });
 
     resetBtn?.addEventListener('click', () => {
         if (searchInput) searchInput.value = '';
+        if (periodeSelect) periodeSelect.value = 'all';
         if (statusSelect) statusSelect.value = 'all';
-        if (dateFrom) dateFrom.value = '';
-        if (dateTo) dateTo.value = '';
         applyFilter();
     });
+
+    applyFilter();
 };
 
 const initBuatPembayaran = () => {
@@ -67,7 +86,6 @@ const initBuatPembayaran = () => {
     const infoUp = page.querySelector('[data-create-up]');
     const infoUpmk = page.querySelector('[data-create-upmk]');
     const inputJumlah = page.querySelector('[data-create-jumlah]');
-    const inputRef = page.querySelector('[data-create-ref]');
     const useTotalBtn = page.querySelector('[data-create-use-total]');
 
     let currentTotal = 0;
@@ -75,7 +93,7 @@ const initBuatPembayaran = () => {
     const syncFromOption = (overwriteFields = true) => {
         if (!selectEl) return;
         const opt = selectEl.options[selectEl.selectedIndex];
-        if (!opt) return;
+        if (!opt || !opt.value) return;
 
         currentTotal = Number(opt.dataset.total || 0);
         if (hiddenCalcId) hiddenCalcId.value = opt.dataset.idPerhitungan || '';
@@ -86,9 +104,6 @@ const initBuatPembayaran = () => {
         if (infoUpmk) infoUpmk.textContent = formatRupiah(opt.dataset.upmk || 0);
         if (inputJumlah && (overwriteFields || !inputJumlah.value)) {
             inputJumlah.value = currentTotal;
-        }
-        if (inputRef && (overwriteFields || !inputRef.value)) {
-            inputRef.value = opt.dataset.ref || '';
         }
     };
 

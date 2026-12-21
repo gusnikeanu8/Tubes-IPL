@@ -28,7 +28,7 @@
         ],
         [
             'key' => 'histori',
-            'label' => 'Histori Pembayaran',
+            'label' => 'Status Pencairan',
             'icon' => 'history',
             'href' => Route::has('pensiunan.histori')
                 ? route('pensiunan.histori')
@@ -41,7 +41,7 @@
             'icon' => 'file-text',
             'href' => Route::has('pensiunan.berkas.index')
                 ? route('pensiunan.berkas.index')
-                : $dashboardHref,
+                : $dashboardHref . '#status-pemberkasan',
             'badge' => $badgeBerkas,
         ],
         [
@@ -67,9 +67,9 @@
     :active-menu="$activeMenu ?? 'dashboard'"
     :menu-items="$pensiunanMenu"
     :show-promo="$showPromo ?? true"
-    cta-title="Bukti Pembayaran"
-    cta-text="Pantau status pencatatan pembayaran dan cetak slip histori dana pensiun Anda."
-    cta-label="Lihat Histori"
+    cta-title="Progres Pencairan"
+    cta-text="Pantau persetujuan pencairan cabang dan pengiriman rekap ke Kantor Pusat."
+    cta-label="Lihat Status"
     :cta-href="Route::has('pensiunan.histori')
         ? route('pensiunan.histori')
         : $dashboardHref . '#riwayat-penerimaan'"

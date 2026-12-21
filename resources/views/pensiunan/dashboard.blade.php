@@ -1,19 +1,20 @@
 @php
+    use App\Models\RekapPencairan;
     use App\Services\PensiunanPortalService;
 
     $pensiunan ??= null;
     $gaji ??= null;
     $perhitunganTerbaru ??= null;
     $estimasiMasaKerja ??= null;
-    $pembayaranTerakhir ??= null;
-    $historiPembayaran ??= collect();
-    $ringkasanPembayaran ??= ['count_total' => $historiPembayaran->count()];
+    $pencairanTerakhir ??= null;
+    $rekapPencairan ??= collect();
+    $ringkasanPencairan ??= ['count_total' => $rekapPencairan->count()];
     $proporsi ??= ['up_persen' => 0.0, 'upmk_persen' => 0.0];
 
     $namaPensiunan = $pensiunan?->nama ?? ($namaPensiunan ?? (auth()->user()?->nama ?? 'Peserta Pensiunan'));
     $statusKepesertaan = $pensiunan?->status ?? 'Belum Terdaftar';
     $statusKepesertaanSlug = strtolower($statusKepesertaan) === 'aktif' ? 'aktif' : 'menunggu';
-    $jumlahHistori = $ringkasanPembayaran['count_total'] ?? 0;
+    $jumlahHistori = $ringkasanPencairan['count_total'] ?? 0;
     $ringkasanBerkas ??= ['total' => 0, 'menunggu' => 0, 'disetujui' => 0, 'ditolak' => 0, 'terunggah_unik' => 0, 'wajib_total' => 5];
     $jumlahBerkasMenunggu ??= $ringkasanBerkas['menunggu'] ?? 0;
 
@@ -21,8 +22,7 @@
     $masaKerjaBulan = $perhitunganTerbaru?->masa_kerja ?? ($estimasiMasaKerja['total_bulan'] ?? null);
 
     $totalUpah = $perhitunganTerbaru?->total_upah ?? $gaji?->total;
-    $statusTerakhirSlug = $pembayaranTerakhir ? strtolower($pembayaranTerakhir->status) : 'belum';
-    $pembayaranBerhasil = ($pembayaranTerakhir?->status ?? '') === 'Berhasil';
+    $sudahDiekspor = ($pencairanTerakhir?->status ?? '') === RekapPencairan::STATUS_DIEKSPOR;
 @endphp
 
 @extends('layouts.app')
@@ -110,11 +110,11 @@
                             @endif
                         </div>
 
-                        <div class="pension-stepper" aria-label="Tahapan pencatatan dana pensiun">
+                        <div class="pension-stepper" aria-label="Tahapan pengajuan pencairan dana pensiun">
                             <div class="pension-step is-done">
                                 <span class="pension-step-dot">✓</span>
                                 <div>
-                                    <div class="pension-step-title">Data HRD</div>
+                                    <div class="pension-step-title">Validasi HRD</div>
                                     <div class="pension-step-sub">Status: {{ $pensiunan->status }}</div>
                                 </div>
                             </div>
@@ -129,12 +129,12 @@
                                 </div>
                             </div>
 
-                            <div class="pension-step {{ $pembayaranBerhasil ? 'is-done' : '' }}">
-                                <span class="pension-step-dot">{{ $pembayaranBerhasil ? '✓' : '3' }}</span>
+                            <div class="pension-step {{ $pencairanTerakhir ? 'is-done' : '' }}">
+                                <span class="pension-step-dot">{{ $pencairanTerakhir ? '✓' : '3' }}</span>
                                 <div>
-                                    <div class="pension-step-title">Catatan Pembayaran</div>
+                                    <div class="pension-step-title">Rekap ke Kantor Pusat</div>
                                     <div class="pension-step-sub">
-                                        {{ $pembayaranTerakhir ? $pembayaranTerakhir->status . ' · ' . PensiunanPortalService::formatTanggal($pembayaranTerakhir->tanggal) : 'Belum tercatat' }}
+                                        {{ $pencairanTerakhir ? $pencairanTerakhir->status . ' · ' . PensiunanPortalService::formatPeriode($pencairanTerakhir->periode_bulan) : 'Belum masuk rekap' }}
                                     </div>
                                 </div>
                             </div>
@@ -175,7 +175,7 @@
                         </div>
 
                         <p class="small text-muted mb-0">
-                            Informasi rekening ini tercatat pada data HRD sebagai acuan pencatatan pembayaran oleh Divisi Keuangan. Hubungi HRD bila terdapat perubahan rekening.
+                            Informasi rekening ini tercatat pada data HRD sebagai acuan rekap pencairan yang dikirimkan Divisi Keuangan cabang ke Kantor Pusat. Hubungi HRD bila terdapat perubahan rekening.
                         </p>
                     </div>
                 </div>
@@ -231,13 +231,13 @@
                             <div class="kpi-icon-badge kpi-icon-badge--success">
                                 <x-icon name="check-circle" :size="20" />
                             </div>
-                            <p class="kpi-label">Status Pembayaran Terakhir</p>
-                            <p class="kpi-value mb-1">{{ $pembayaranTerakhir?->status ?? 'Belum Tersedia' }}</p>
-                            <p class="kpi-meta {{ $pembayaranBerhasil ? 'kpi-meta--up' : 'kpi-meta--warn' }} mb-0">
-                                @if ($pembayaranTerakhir)
-                                    {{ $pembayaranTerakhir->no_referensi }} · {{ PensiunanPortalService::formatTanggal($pembayaranTerakhir->tanggal) }}
+                            <p class="kpi-label">Status Pencairan Terakhir</p>
+                            <p class="kpi-value mb-1">{{ $pencairanTerakhir?->status ?? 'Belum Tersedia' }}</p>
+                            <p class="kpi-meta {{ $sudahDiekspor ? 'kpi-meta--up' : 'kpi-meta--warn' }} mb-0">
+                                @if ($pencairanTerakhir)
+                                    Periode {{ PensiunanPortalService::formatPeriode($pencairanTerakhir->periode_bulan) }} · {{ PensiunanPortalService::formatTanggal($pencairanTerakhir->tanggal_disetujui) }}
                                 @else
-                                    Belum ada histori pembayaran tercatat
+                                    Belum masuk daftar rekap pencairan
                                 @endif
                             </p>
                         </div>
@@ -376,15 +376,15 @@
                 </div>
             </section>
 
-            {{-- Baris 5: Histori Pembayaran Terbaru --}}
-            <section class="dash-panel" id="riwayat-penerimaan" aria-label="Histori pembayaran dana pensiun">
+            {{-- Baris 5: Status Pengajuan & Rekap Pencairan Terbaru --}}
+            <section class="dash-panel" id="riwayat-penerimaan" aria-label="Status pengajuan dan rekap pencairan">
                 <div class="dash-panel-header">
                     <h2 class="dash-panel-title">
                         <x-icon name="history" :size="19" />
-                        <span>Histori Pembayaran Terbaru</span>
+                        <span>Status Pengajuan &amp; Rekap Pencairan</span>
                     </h2>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="dash-panel-chip">{{ $jumlahHistori }} Transaksi</span>
+                        <span class="dash-panel-chip">{{ $jumlahHistori }} Pengajuan</span>
                         @if ($jumlahHistori > 0)
                             <a href="{{ route('pensiunan.histori') }}" class="btn btn-outline-primary btn-dash-sm no-print">
                                 Lihat Semua
@@ -393,17 +393,17 @@
                     </div>
                 </div>
 
-                @if ($historiPembayaran->isEmpty())
+                @if ($rekapPencairan->isEmpty())
                     <div class="text-center text-muted py-4">
-                        Belum ada histori pembayaran yang tersedia untuk akun Anda.
+                        Belum ada data persetujuan pencairan yang tersedia untuk akun Anda.
                     </div>
                 @else
                     <div class="table-responsive">
                         <table class="table dash-table">
                             <thead>
                                 <tr>
-                                    <th>No. Referensi</th>
-                                    <th>Tanggal</th>
+                                    <th>Periode</th>
+                                    <th>Tgl Disetujui</th>
                                     <th>Rekening Tujuan</th>
                                     <th>Petugas Keuangan</th>
                                     <th>Status</th>
@@ -412,28 +412,30 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($historiPembayaran->take(5) as $row)
+                                @foreach ($rekapPencairan->take(5) as $row)
                                     @php
-                                        $statusSlug = strtolower($row->status);
-                                        $tanggalFmt = PensiunanPortalService::formatTanggal($row->tanggal);
+                                        $statusSlug = str_replace(' ', '-', strtolower($row->status));
+                                        $tanggalFmt = PensiunanPortalService::formatTanggal($row->tanggal_disetujui);
+                                        $eksporFmt = $row->tanggal_ekspor ? PensiunanPortalService::formatTanggal($row->tanggal_ekspor) : 'Menunggu ekspor ke pusat';
                                         $jumlahFmt = PensiunanPortalService::formatRupiah($row->jumlah);
                                         $petugasLabel = $row->keuangan ? "{$row->keuangan->nama} (#{$row->id_keuangan})" : "#{$row->id_keuangan}";
                                     @endphp
                                     <tr
                                         data-report-row
-                                        data-ref="{{ $row->no_referensi }}"
-                                        data-date="{{ $row->tanggal?->format('Y-m-d') }}"
+                                        data-periode="{{ PensiunanPortalService::formatPeriode($row->periode_bulan) }}"
+                                        data-date="{{ $row->tanggal_disetujui?->format('Y-m-d') }}"
                                         data-date-label="{{ $tanggalFmt }}"
+                                        data-ekspor-label="{{ $eksporFmt }}"
                                         data-nip="{{ $pensiunan->nip }}"
                                         data-nama="{{ $pensiunan->nama }}"
                                         data-bank="{{ $pensiunan->nama_bank ?? '-' }}"
                                         data-rek="{{ $pensiunan->nomor_rekening ?? '-' }}"
                                         data-petugas="{{ $petugasLabel }}"
-                                        data-status="{{ $statusSlug }}"
+                                        data-status="{{ strtolower($row->status) }}"
                                         data-status-label="{{ $row->status }}"
                                         data-jumlah-fmt="{{ $jumlahFmt }}"
                                     >
-                                        <td class="fw-bold text-nowrap">{{ $row->no_referensi }}</td>
+                                        <td class="fw-bold text-nowrap">{{ PensiunanPortalService::formatPeriode($row->periode_bulan) }}</td>
                                         <td class="text-nowrap">{{ $tanggalFmt }}</td>
                                         <td class="text-nowrap">{{ $pensiunan->nama_bank ?? '-' }} · {{ $pensiunan->nomor_rekening ?? '-' }}</td>
                                         <td class="text-nowrap">{{ $petugasLabel }}</td>
@@ -444,9 +446,9 @@
                                         <td class="text-end no-print text-nowrap">
                                             <div class="d-inline-flex gap-1">
                                                 <button type="button" class="btn btn-outline-primary btn-dash-sm" data-receipt-open>
-                                                    Lihat Slip
+                                                    Ringkasan
                                                 </button>
-                                                <a href="{{ route('pensiunan.histori.show', $row->id_pembayaran) }}" class="btn btn-outline-primary btn-dash-sm">
+                                                <a href="{{ route('pensiunan.histori.show', $row->id_pencairan) }}" class="btn btn-outline-primary btn-dash-sm">
                                                     Detail
                                                 </a>
                                             </div>
@@ -458,8 +460,8 @@
                     </div>
                 @endif
             </section>
-
-            @include('pensiunan.partials.receipt-modal', ['pensiunan' => $pensiunan])
         @endif
     </div>
+
+    @include('pensiunan.partials.receipt-modal', ['pensiunan' => $pensiunan])
 @endsection

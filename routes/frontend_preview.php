@@ -1,7 +1,9 @@
 <?php
 
+use App\Services\XlsxExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 
 // =========================================================================
 // STUB FRONTEND: pratinjau tampilan Divisi Keuangan & Pensiunan tanpa login.
@@ -15,38 +17,175 @@ Route::prefix('preview')->name('preview.')->group(function () {
         return redirect()
             ->route('preview.keuangan.perhitungan')
             ->withInput()
-            ->with('status', 'Simulasi pratinjau: hasil perhitungan untuk NIP ' . $request->input('nip', '-') . ' siap disimpan ke perhitungan_pensiun oleh backend.');
+            ->with('status', 'Simulasi pratinjau: hasil perhitungan untuk NIP '.$request->input('nip', '-').' siap disimpan ke perhitungan_pensiun.');
     })->name('keuangan.perhitungan.store');
 
     Route::get('/keuangan/pembayaran', fn () => view('keuangan.pembayaran'))->name('keuangan.pembayaran');
     Route::get('/keuangan/pembayaran/buat', fn () => view('keuangan.buat-pembayaran'))->name('keuangan.pembayaran.create');
     Route::post('/keuangan/pembayaran', function (Request $request) {
+        $request->validate([
+            'nip' => ['required', 'string'],
+            'id_perhitungan' => ['required'],
+            'periode_bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'tanggal_disetujui' => ['required', 'date'],
+            'jumlah' => ['required', 'numeric', 'gt:0'],
+        ], [
+            'nip.required' => 'Pensiunan / NIP wajib dipilih.',
+            'id_perhitungan.required' => 'Hasil perhitungan terkait wajib dipilih.',
+            'periode_bulan.required' => 'Periode bulan pencairan wajib dipilih.',
+            'periode_bulan.regex' => 'Format periode bulan harus YYYY-MM.',
+            'tanggal_disetujui.required' => 'Tanggal persetujuan wajib diisi.',
+            'tanggal_disetujui.date' => 'Tanggal persetujuan harus berupa tanggal valid.',
+            'jumlah.required' => 'Jumlah pencairan wajib diisi.',
+            'jumlah.numeric' => 'Jumlah pencairan harus berupa angka.',
+            'jumlah.gt' => 'Jumlah pencairan harus lebih besar dari 0.',
+        ]);
+
         return redirect()
             ->route('preview.keuangan.pembayaran.create')
             ->withInput()
-            ->with('status', 'Simulasi pratinjau: catatan pembayaran ' . $request->input('no_referensi', '-') . ' untuk NIP ' . $request->input('nip', '-') . ' (' . $request->input('status', 'Berhasil') . ') siap disimpan ke histori_pembayaran.');
+            ->with(
+                'status',
+                'Simulasi pratinjau: pencairan NIP '.$request->input('nip', '-')
+                .' untuk periode '.$request->input('periode_bulan', '-')
+                .' otomatis disetujui dan siap masuk tabel rekap_pencairan untuk diekspor ke Kantor Pusat.'
+            );
     })->name('keuangan.pembayaran.store');
 
     Route::get('/keuangan/pembayaran/{id}', function (int $id) {
         $data = require resource_path('views/keuangan/partials/preview_data.php');
-        $trx = collect($data['transactions'])->firstWhere('id', $id) ?? $data['transactions'][0];
+        $trx = collect($data['rekap_pencairan'])->firstWhere('id', $id) ?? $data['rekap_pencairan'][0];
 
         return view('keuangan.pembayaran-detail', ['trx' => $trx]);
     })->whereNumber('id')->name('keuangan.pembayaran.show');
 
     Route::post('/keuangan/pembayaran/{id}/status', function (Request $request, int $id) {
-        $nextStatus = $request->input('status', 'Berhasil');
-
         return redirect()
             ->route('preview.keuangan.pembayaran.show', $id)
-            ->with('status', 'Simulasi pratinjau: status catatan pembayaran #' . $id . ' diperbarui menjadi "' . $nextStatus . '" oleh backend.');
+            ->with('status', 'Simulasi pratinjau: pencairan #'.$id.' ditandai "Diekspor ke Pusat" dan siap dikirimkan ke bagian keuangan Kantor Pusat.');
     })->whereNumber('id')->name('keuangan.pembayaran.status');
+
+    Route::get('/keuangan/rekap/export-xlsx', function (Request $request, XlsxExportService $xlsxExport) {
+        $data = require resource_path('views/keuangan/partials/preview_data.php');
+        $periode = trim((string) $request->query('periode', 'all'));
+        $status = trim((string) $request->query('status', 'all'));
+        $bank = trim((string) $request->query('bank', 'all'));
+
+        $filtered = collect($data['rekap_pencairan'])->filter(function (array $row) use ($periode, $status, $bank): bool {
+            if ($periode !== '' && $periode !== 'all' && $row['periode_bulan'] !== $periode) {
+                return false;
+            }
+            if ($status !== '' && $status !== 'all' && strcasecmp($row['status'], $status) !== 0) {
+                return false;
+            }
+            if ($bank !== '' && $bank !== 'all' && strcasecmp($row['nama_bank'], $bank) !== 0) {
+                return false;
+            }
+
+            return true;
+        })->values();
+
+        $rows = [];
+        $totalUp = 0;
+        $totalUpmk = 0;
+        $totalJumlah = 0;
+
+        foreach ($filtered as $idx => $item) {
+            $rows[] = [
+                $idx + 1,
+                $item['periode_bulan'],
+                $item['nip'],
+                $item['nama'],
+                $item['golongan'],
+                $item['nama_bank'],
+                $item['nomor_rekening'],
+                $item['nama_pemilik_rekening'],
+                (float) $item['up'],
+                (float) $item['upmk'],
+                (float) $item['jumlah'],
+                $item['tanggal'],
+                $item['status'],
+                $item['petugas'],
+            ];
+
+            $totalUp += (float) $item['up'];
+            $totalUpmk += (float) $item['upmk'];
+            $totalJumlah += (float) $item['jumlah'];
+        }
+
+        $periodeSuffix = ($periode !== '' && $periode !== 'all') ? $periode : 'semua-periode';
+        $subtitle = 'Periode: '.(($periode !== '' && $periode !== 'all') ? $periode : 'Semua Periode')
+            .' | Dicetak: '.now()->format('d/m/Y H:i')
+            .' | Dasar Eksekusi Transfer Kantor Pusat (PT Jasa Marga (Persero) Tbk)';
+
+        $binary = $xlsxExport->generateWorkbook(
+            sheetTitle: 'Rekap Pencairan',
+            documentHeading: 'REKAP PENCAIRAN DANA PENSIUN KANTOR CABANG',
+            subtitle: $subtitle,
+            headers: [
+                'No',
+                'Periode Bulan',
+                'NIP',
+                'Nama Pensiunan',
+                'Golongan',
+                'Nama Bank',
+                'Nomor Rekening',
+                'Nama Pemilik Rekening',
+                'Nominal UP (Rp)',
+                'Nominal UPMK (Rp)',
+                'Total Pencairan (Rp)',
+                'Tanggal Disetujui',
+                'Status',
+                'Petugas Keuangan Cabang',
+            ],
+            rows: $rows,
+            numericColumnIndexes: [8, 9, 10],
+            totalsRow: [
+                '',
+                '',
+                '',
+                'TOTAL REKAP ('.$filtered->count().' Pensiunan)',
+                '',
+                '',
+                '',
+                '',
+                $totalUp,
+                $totalUpmk,
+                $totalJumlah,
+                '',
+                '',
+                '',
+            ],
+        );
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Rekap_Pencairan_'.$periodeSuffix.'.xlsx"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    })->name('keuangan.rekap.export-xlsx');
 
     Route::get('/keuangan/rekening', fn () => view('keuangan.rekening'))->name('keuangan.rekening');
     Route::get('/keuangan/laporan', fn () => view('keuangan.histori'))->name('keuangan.laporan');
     Route::get('/keuangan/histori', fn () => view('keuangan.histori'))->name('keuangan.histori');
 
-    Route::get('/pensiunan', fn () => view('pensiunan.dashboard'))->name('pensiunan.dashboard');
+    Route::get('/pensiunan', fn () => view('pensiunan.dashboard', [
+        'pensiunan' => null,
+        'gaji' => null,
+        'perhitunganTerbaru' => null,
+        'estimasiMasaKerja' => null,
+        'proporsi' => ['up_persen' => 0, 'upmk_persen' => 0],
+        'rekapPencairan' => collect(),
+        'pencairanTerakhir' => null,
+        'ringkasanPencairan' => [
+            'total_diekspor' => 0.0,
+            'total_disetujui' => 0.0,
+            'total_diajukan' => 0.0,
+            'count_diekspor' => 0,
+            'count_disetujui' => 0,
+            'count_total' => 0,
+        ],
+    ]))->name('pensiunan.dashboard');
 });
 // =========================================================================
 // AKHIR STUB FRONTEND
@@ -65,9 +204,9 @@ Route::prefix('preview/hrd')->name('preview.hrd.')->group(function () {
 
         return $request->validateWithBag($bagName, [
             'nama' => ['required', 'string', 'max:100'],
-            'nip' => ['required', 'string', 'max:30', \Illuminate\Validation\Rule::notIn($existingNips)],
-            'golongan' => ['required', \Illuminate\Validation\Rule::in($data['golongan_options'])],
-            'status' => ['required', \Illuminate\Validation\Rule::in($data['status_options'])],
+            'nip' => ['required', 'string', 'max:30', Rule::notIn($existingNips)],
+            'golongan' => ['required', Rule::in($data['golongan_options'])],
+            'status' => ['required', Rule::in($data['status_options'])],
             'tanggal_pensiunan' => ['nullable', 'date'],
             'nama_bank' => ['nullable', 'string', 'max:100'],
             'nomor_rekening' => ['nullable', 'string', 'max:30'],

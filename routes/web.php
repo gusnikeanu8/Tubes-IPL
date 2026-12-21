@@ -49,6 +49,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/keuangan/pembayaran/{id}/status', [KeuanganPembayaranController::class, 'updateStatus'])
             ->whereNumber('id')
             ->name('keuangan.pembayaran.status');
+
+        Route::get('/keuangan/rekap/export-xlsx', [KeuanganPembayaranController::class, 'exportXlsx'])
+            ->name('keuangan.rekap.export-xlsx');
     });
 
     Route::middleware('role:pensiunan')->group(function () {

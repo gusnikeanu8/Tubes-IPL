@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Models\HistoriPembayaran;
+use App\Models\RekapPencairan;
 use App\Services\PensiunanPortalService;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -40,31 +40,30 @@ class PensiunanPortalServiceTest extends TestCase
         ];
     }
 
-    public function test_ringkas_pembayaran_menghitung_total_dan_jumlah_per_status(): void
+    public function test_ringkas_pencairan_menghitung_total_dan_jumlah_per_status(): void
     {
         $service = new PensiunanPortalService;
 
         $items = collect([
-            new HistoriPembayaran(['jumlah' => '500000000.00', 'status' => 'Berhasil']),
-            new HistoriPembayaran(['jumlah' => '150000000.00', 'status' => 'Diproses']),
-            new HistoriPembayaran(['jumlah' => '100000000.00', 'status' => 'Gagal']),
+            new RekapPencairan(['jumlah' => '500000000.00', 'status' => RekapPencairan::STATUS_DIEKSPOR]),
+            new RekapPencairan(['jumlah' => '150000000.00', 'status' => RekapPencairan::STATUS_DISETUJUI]),
         ]);
 
-        $ringkasan = $service->ringkasPembayaran($items);
+        $ringkasan = $service->ringkasPencairan($items);
 
-        $this->assertSame(500000000.0, $ringkasan['total_berhasil']);
-        $this->assertSame(150000000.0, $ringkasan['total_diproses']);
-        $this->assertSame(100000000.0, $ringkasan['total_gagal']);
-        $this->assertSame(1, $ringkasan['count_berhasil']);
-        $this->assertSame(1, $ringkasan['count_diproses']);
-        $this->assertSame(1, $ringkasan['count_gagal']);
-        $this->assertSame(3, $ringkasan['count_total']);
+        $this->assertSame(500000000.0, $ringkasan['total_diekspor']);
+        $this->assertSame(150000000.0, $ringkasan['total_disetujui']);
+        $this->assertSame(650000000.0, $ringkasan['total_diajukan']);
+        $this->assertSame(1, $ringkasan['count_diekspor']);
+        $this->assertSame(1, $ringkasan['count_disetujui']);
+        $this->assertSame(2, $ringkasan['count_total']);
     }
 
-    public function test_format_rupiah_dan_tanggal_indonesia(): void
+    public function test_format_rupiah_tanggal_dan_periode_indonesia(): void
     {
         $this->assertSame('Rp 980.000.000', PensiunanPortalService::formatRupiah('980000000.00'));
         $this->assertSame('29 Nov 2026', PensiunanPortalService::formatTanggal(CarbonImmutable::parse('2026-11-29')));
         $this->assertSame('29 November 2026', PensiunanPortalService::formatTanggal(CarbonImmutable::parse('2026-11-29'), true));
+        $this->assertSame('Desember 2026', PensiunanPortalService::formatPeriode('2026-12'));
     }
 }

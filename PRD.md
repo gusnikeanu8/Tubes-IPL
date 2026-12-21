@@ -10,42 +10,42 @@
 
 ### 1.1 Deskripsi Singkat
 
-Sistem Informasi Pembayaran Pensiunan merupakan aplikasi berbasis web untuk mengelola data pensiunan, menghitung dana pensiun berdasarkan masa kerja dan aturan yang berlaku, mencatat histori pembayaran, serta menampilkan histori pembayaran kepada pensiunan.
+Sistem Informasi Pembayaran Pensiunan merupakan aplikasi berbasis web operasional **Kantor Cabang** dan **Portal Pensiunan** PT Jasa Marga (Persero) Tbk untuk mengelola data pensiunan, menghitung dana pensiun (UP & UPMK) berdasarkan masa kerja dan aturan yang berlaku, menyetujui daftar pencairan bulanan, serta mengekspor **Rekap Pencairan (Excel `.xlsx` & PDF)** untuk dikirimkan ke bagian keuangan Kantor Pusat sebagai dasar eksekusi transfer dana melalui layanan perbankan perusahaan.
 
-Sistem membantu proses administrasi pembayaran pensiun agar lebih terstruktur, akurat, dapat ditelusuri, dan mudah dipantau.
+Sistem membantu proses administrasi pengajuan pencairan dana pensiun agar lebih terstruktur, akurat, dapat ditelusuri, dan mudah dipantau tanpa memerlukan akun login Kantor Pusat maupun integrasi transfer bank otomatis.
 
 ### 1.2 Tujuan Sistem
 
-- Memusatkan pengelolaan data pensiunan.
+- Memusatkan pengelolaan dan validasi data kepesertaan serta rekening pensiunan oleh HRD cabang hingga berstatus `Aktif`.
 - Menyimpan informasi gaji pensiun berdasarkan NIP.
 - Menghitung UP, UPMK, dan total dana pensiun berdasarkan total gaji dan aturan perhitungan.
 - Menyimpan hasil perhitungan agar dapat ditinjau kembali.
-- Mencatat histori pembayaran beserta tanggal, nominal, status, dan petugas keuangan.
-- Menyediakan histori pembayaran yang hanya dapat diakses oleh pensiunan terkait.
-- Membatasi akses sistem berdasarkan peran pengguna.
+- Memfasilitasi Divisi Keuangan cabang untuk menyetujui daftar pencairan per periode bulan pada tabel `rekap_pencairan` dan mengekspor Rekap Pencairan (`.xlsx` & PDF) ke Kantor Pusat.
+- Menyediakan portal bagi pensiunan untuk memantau rincian hak UP/UPMK serta progres persetujuan dan pengajuan rekap pencairan miliknya sendiri.
+- Membatasi akses sistem berdasarkan peran pengguna (`hrd`, `keuangan`, `pensiunan`), tanpa akun login untuk Kantor Pusat.
 
 ### 1.3 Target Pengguna
 
-**1. HRD**
+**1. HRD (Kantor Cabang)**
 
 - Mengelola data pensiunan.
+- Memvalidasi data dan berkas kepesertaan hingga status pensiunan `Aktif`.
 - Melihat dan mencari data pensiunan.
-- Memperbarui informasi dan status pensiunan.
+- Memperbarui informasi, status, dan data rekening pensiunan.
 - Menjadi pihak yang tercatat pada data pensiunan melalui kolom `id_hrd`.
 
-**2. Divisi Keuangan**
+**2. Divisi Keuangan (Kantor Cabang)**
 
-- Melihat data pensiunan.
-- Melihat data gaji pensiun.
-- Melihat hasil perhitungan dana pensiun.
-- Mencatat histori pembayaran.
-- Melihat histori pembayaran yang telah dicatat.
+- Melihat data pensiunan dan data gaji pensiun.
+- Menghitung dan menyimpan hasil perhitungan dana pensiun (`perhitungan_pensiun`).
+- Menyetujui daftar pencairan dana pensiun berdasarkan periode bulan (`rekap_pencairan`).
+- Mengekspor Rekap Pencairan (Excel `.xlsx` / PDF) untuk dikirimkan ke bagian keuangan Kantor Pusat via email/sistem internal perusahaan.
 
 **3. Pensiunan**
 
-- Melakukan login.
-- Melihat histori pembayaran miliknya sendiri.
-- Melihat tanggal, nominal, dan status pembayaran.
+- Melakukan login ke Portal Pensiunan.
+- Melihat rincian perhitungan hak dana pensiun (UP & UPMK) serta data rekening terdaftar.
+- Memantau status persetujuan dan rekap pencairan miliknya sendiri (`Disetujui` / `Diekspor ke Pusat`).
 
 ---
 
@@ -104,23 +104,22 @@ Setiap baris aturan memuat:
 
 Sistem menghitung dana pensiun berdasarkan masa kerja, total gaji, serta parameter UP dan UPMK dari tabel `aturan_perhitungan`. Hasil perhitungan beserta parameter yang digunakan disimpan pada tabel `perhitungan_pensiun`.
 
-**6. Pencatatan Histori Pembayaran**
+**6. Persetujuan & Rekap Pencairan Dana Pensiun**
 
-Divisi Keuangan dapat mencatat pembayaran pada tabel `histori_pembayaran`. Data yang dicatat meliputi NIP, ID hasil perhitungan, tanggal, jumlah, status, ID pengguna keuangan, dan nomor referensi pembayaran.
+Divisi Keuangan menyetujui hasil perhitungan yang siap dicairkan pada suatu periode bulan ke dalam tabel `rekap_pencairan` (berisi NIP, ID hasil perhitungan, periode bulan, tanggal disetujui, jumlah, status persetujuan/ekspor, tanggal ekspor, dan ID petugas keuangan), serta dapat mengekspor **Rekap Pencairan (.xlsx & PDF)** untuk dikirim ke Kantor Pusat.
 
-**7. Histori Pembayaran Pensiunan**
+**7. Portal Progres Pencairan Pensiunan**
 
-Pensiunan dapat melihat histori pembayaran berdasarkan NIP yang terhubung dengan akun pengguna miliknya. Pensiunan tidak diperbolehkan melihat histori pembayaran milik pensiunan lain.
+Pensiunan dapat melihat rincian perhitungan UP/UPMK dan progres pengajuan pencairan pada `rekap_pencairan` berdasarkan NIP yang terhubung dengan akun pengguna miliknya. Pensiunan tidak diperbolehkan melihat data milik pensiunan lain.
 
 ### 2.2 Out-of-Scope (Tidak Dibangun pada Versi Ini)
 
+- Akun login atau dashboard khusus untuk pegawai Kantor Pusat (aplikasi dikhususkan untuk cabang & portal pensiunan).
+- Integrasi transfer bank atau payment gateway otomatis (eksekusi transfer dilakukan oleh Kantor Pusat melalui perbankan perusahaan).
+- Pencatatan bukti transfer bank atau nomor referensi transaksi bank manual.
 - Pengelolaan penggajian pegawai aktif.
 - Pengelolaan pajak dan pinjaman pegawai.
 - Pengelolaan investasi dana pensiun.
-- Integrasi transfer bank atau payment gateway otomatis.
-- Pemindahan dana secara nyata melalui sistem.
-- Penyimpanan alasan kegagalan pembayaran secara terpisah.
-- Laporan periodik berdasarkan periode khusus yang belum tersedia pada database.
 
 ---
 
@@ -139,9 +138,9 @@ Pensiunan dapat melihat histori pembayaran berdasarkan NIP yang terhubung dengan
 - Struktur tabel dan relasi mengikuti SQL yang digunakan dalam proyek.
 - Validasi input dilakukan pada sisi server sebelum data disimpan.
 - Password akun disimpan dalam bentuk hash.
-- Hak akses dibatasi berdasarkan role `hrd`, `keuangan`, dan `pensiunan`.
-- Pensiunan hanya dapat melihat data dan histori pembayaran miliknya sendiri.
-- Sistem tidak melakukan transfer dana secara nyata.
+- Hak akses dibatasi berdasarkan role `hrd`, `keuangan`, dan `pensiunan` (tanpa role/login Kantor Pusat).
+- Pensiunan hanya dapat melihat data dan status rekap pencairan miliknya sendiri.
+- Sistem tidak melakukan transfer dana secara nyata dan tidak mencatat bukti transfer bank.
 - Perubahan struktur database harus dikoordinasikan dengan anggota tim yang menangani database.
 
 ---
@@ -158,14 +157,14 @@ Pensiunan dapat melihat histori pembayaran berdasarkan NIP yang terhubung dengan
 6. Sistem mengarahkan pengguna ke dashboard sesuai role.
 7. Jika email atau password salah, sistem menampilkan pesan kesalahan.
 
-### 4.2 Flow Pensiunan – Melihat Histori Pembayaran
+### 4.2 Flow Pensiunan – Memantau Progres Pencairan
 
-1. Setelah login sebagai pensiunan, pengguna membuka menu Histori Pembayaran.
+1. Setelah login sebagai pensiunan, pengguna membuka menu Status Pencairan.
 2. Sistem mengambil NIP berdasarkan relasi `users.id` dengan `pensiunan.id_user`.
-3. Sistem mengambil histori pembayaran berdasarkan NIP tersebut.
-4. Sistem menampilkan tanggal, jumlah, dan status pembayaran.
-5. Jika histori belum tersedia, sistem menampilkan pesan yang sesuai.
-6. Sistem membatasi hasil agar pensiunan hanya dapat melihat histori miliknya sendiri.
+3. Sistem mengambil data pengajuan & rekap pencairan pada `rekap_pencairan` berdasarkan NIP tersebut.
+4. Sistem menampilkan periode bulan pencairan, nominal, tanggal persetujuan/ekspor, dan status (`Disetujui` atau `Diekspor ke Pusat`).
+5. Jika pengajuan pencairan belum tersedia, sistem menampilkan pesan yang sesuai.
+6. Sistem membatasi hasil agar pensiunan hanya dapat melihat data miliknya sendiri.
 
 ### 4.3 Flow HRD – Mengelola Data Pensiunan
 
@@ -188,14 +187,13 @@ Pensiunan dapat melihat histori pembayaran berdasarkan NIP yang terhubung dengan
 7. Sistem menampilkan rincian hasil perhitungan.
 8. Sistem menyimpan hasil beserta parameter yang digunakan ke tabel `perhitungan_pensiun`.
 
-### 4.5 Flow Divisi Keuangan – Mencatat Pembayaran
+### 4.5 Flow Divisi Keuangan – Persetujuan & Export Rekap Pencairan ke Kantor Pusat
 
-1. Setelah login sebagai Divisi Keuangan, petugas membuka menu Histori Pembayaran.
-2. Petugas memilih NIP dan hasil perhitungan terkait.
-3. Petugas memasukkan tanggal, jumlah, status, dan nomor referensi pembayaran.
-4. Sistem memvalidasi data dan menyimpan pencatatan ke tabel `histori_pembayaran`.
-5. Sistem menghubungkan pencatatan dengan akun petugas melalui `id_keuangan`.
-6. Histori yang tersimpan dapat dilihat oleh Divisi Keuangan dan pensiunan terkait sesuai hak akses.
+1. Setelah login sebagai Divisi Keuangan, petugas membuka menu Persetujuan & Rekap Pencairan.
+2. Petugas memilih hasil perhitungan yang belum masuk daftar pencairan serta menentukan periode bulan pencairan (`YYYY-MM`).
+3. Sistem memvalidasi data dan menyimpan persetujuan ke tabel `rekap_pencairan` dengan status `Disetujui` (tanpa input nomor referensi bank maupun pilihan status manual).
+4. Sistem menghubungkan persetujuan dengan akun petugas melalui `id_keuangan`.
+5. Petugas memilih periode bulan pencairan lalu menekan tombol **Export Rekap Pencairan (Excel `.xlsx` / PDF)** untuk dikirimkan ke bagian keuangan Kantor Pusat via email atau sistem internal perusahaan; data berstatus `Disetujui` pada periode tersebut diperbarui menjadi `Diekspor ke Pusat` beserta `tanggal_ekspor`.
 
 ---
 
@@ -286,23 +284,24 @@ Menyimpan hasil perhitungan dan parameter yang digunakan.
 | `faktor_up`, `faktor_upmk` | DECIMAL(5,2) | Faktor pengali UP dan UPMK |
 | `up`, `upmk`, `total` | DECIMAL(16,2) | Nominal UP, UPMK, dan total dana |
 
-### 5.6 Tabel `histori_pembayaran`
+### 5.6 Tabel `rekap_pencairan`
 
-Menyimpan catatan pembayaran yang dicatat Divisi Keuangan.
+Menyimpan daftar pencairan dana pensiun yang disetujui Divisi Keuangan cabang per periode bulan dan siap diekspor ke Kantor Pusat.
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
-| `id_pembayaran` | BIGINT UNSIGNED | Primary key, auto increment |
+| `id_pencairan` | BIGINT UNSIGNED | Primary key, auto increment |
 | `nip` | VARCHAR(30) | FK ke `pensiunan.nip` |
-| `id_perhitungan` | BIGINT UNSIGNED | FK ke `perhitungan_pensiun.id_perhitungan` |
-| `tanggal` | DATE | Tanggal pembayaran |
-| `jumlah` | DECIMAL(15,2) | Jumlah pembayaran |
-| `status` | VARCHAR(30) | Status pembayaran |
+| `id_perhitungan` | BIGINT UNSIGNED | FK unik ke `perhitungan_pensiun.id_perhitungan` |
+| `periode_bulan` | VARCHAR(7) | Periode bulan pencairan (`YYYY-MM`) |
+| `tanggal_disetujui` | DATE | Tanggal persetujuan oleh Divisi Keuangan cabang |
+| `jumlah` | DECIMAL(15,2) | Total nominal pencairan (UP + UPMK) |
+| `status` | VARCHAR(30) | Status pencairan (`Disetujui`, `Diekspor ke Pusat`) |
+| `tanggal_ekspor` | DATETIME | Waktu ekspor rekap ke Kantor Pusat (nullable) |
 | `id_keuangan` | BIGINT UNSIGNED | FK ke `users.id` |
-| `no_referensi` | VARCHAR(50) | Nomor referensi, wajib diisi dan unique |
 | `created_at`, `updated_at` | TIMESTAMP | Waktu pembuatan dan pembaruan |
 
-Nilai status pada data SQL adalah `Berhasil`, `Gagal`, dan `Diproses`.
+Nilai status resmi pada tabel `rekap_pencairan` adalah `Disetujui` dan `Diekspor ke Pusat`.
 
 ### 5.7 Relasi Antar Tabel
 
@@ -313,18 +312,17 @@ Nilai status pada data SQL adalah `Berhasil`, `Gagal`, dan `Diproses`.
 5. `gaji_pensiun.id_gaji` → `perhitungan_pensiun.id_gaji`.
 6. `aturan_perhitungan.id_aturan` → `perhitungan_pensiun.id_aturan`.
 7. `users.id` → `perhitungan_pensiun.id_keuangan`.
-8. `pensiunan.nip` → `histori_pembayaran.nip`.
-9. `perhitungan_pensiun.id_perhitungan` → `histori_pembayaran.id_perhitungan`.
-10. `users.id` → `histori_pembayaran.id_keuangan`.
+8. `pensiunan.nip` → `rekap_pencairan.nip`.
+9. `perhitungan_pensiun.id_perhitungan` → `rekap_pencairan.id_perhitungan`.
+10. `users.id` → `rekap_pencairan.id_keuangan`.
 
 ### 5.8 Aturan Integritas Basis Data
 
 - Setiap tabel memiliki primary key dan relasi menggunakan foreign key sesuai definisi SQL.
-- `users.email`, `pensiunan.id_user`, `gaji_pensiun.nip`, dan `histori_pembayaran.no_referensi` memiliki UNIQUE constraint.
-- Setiap data gaji, perhitungan, dan histori pembayaran harus merujuk pada data terkait yang terdaftar.
-- `no_referensi` wajib diisi dan tidak boleh duplikat.
+- `users.email`, `pensiunan.id_user`, `gaji_pensiun.nip`, dan `rekap_pencairan.id_perhitungan` memiliki UNIQUE constraint.
+- Setiap data gaji, perhitungan, dan rekap pencairan harus merujuk pada data terkait yang terdaftar.
 - Nominal uang menggunakan tipe data `DECIMAL`.
-- Aplikasi tetap perlu memvalidasi nominal, status, NIP, serta relasi sebelum menyimpan data.
+- Aplikasi tetap perlu memvalidasi nominal, periode bulan, NIP, serta relasi sebelum menyimpan data.
 
 ## 6. Acceptance Criteria (Kriteria Selesai)
 
@@ -348,15 +346,14 @@ Nilai status pada data SQL adalah `Berhasil`, `Gagal`, dan `Diproses`.
 - [ ] Hasil perhitungan tersimpan pada tabel `perhitungan_pensiun`.
 - [ ] Hasil perhitungan menyimpan nilai parameter yang digunakan.
 - [ ] Divisi Keuangan dapat melihat hasil perhitungan dana pensiun.
-- [ ] Divisi Keuangan dapat mencatat histori pembayaran.
-- [ ] Histori pembayaran menyimpan NIP, ID perhitungan, tanggal, jumlah, status, ID pengguna keuangan, dan nomor referensi.
-- [ ] Pensiunan dapat melihat histori pembayaran miliknya sendiri.
-- [ ] Sistem tidak menampilkan histori pembayaran milik pensiunan lain.
-- [ ] Sistem menampilkan pesan ketika histori pembayaran belum tersedia.
+- [ ] Divisi Keuangan dapat menyetujui daftar pencairan bulanan ke tabel `rekap_pencairan`.
+- [ ] Rekap pencairan menyimpan NIP, ID perhitungan, periode bulan, tanggal disetujui, jumlah, status, tanggal ekspor, dan ID pengguna keuangan.
+- [ ] Divisi Keuangan dapat mengekspor Rekap Pencairan dalam format Excel (`.xlsx`) dan PDF untuk dikirimkan ke Kantor Pusat.
+- [ ] Pensiunan dapat melihat status pengajuan dan rekap pencairan miliknya sendiri.
+- [ ] Sistem tidak menampilkan data pencairan milik pensiunan lain.
+- [ ] Sistem menampilkan pesan ketika data rekap pencairan belum tersedia.
 - [ ] Password disimpan dalam bentuk hash.
-- [ ] Sistem tidak mengklaim melakukan transfer bank secara nyata.
-
-**Catatan:** Kolom periode khusus serta pencegahan pembayaran berhasil ganda per periode belum tersedia.
+- [ ] Sistem tidak memerlukan login Kantor Pusat dan tidak mengklaim melakukan transfer bank secara nyata.
 
 ## 7. Aturan Perhitungan Dana Pensiun
 
@@ -467,56 +464,46 @@ Hasil perhitungan disimpan pada tabel `perhitungan_pensiun` bersama referensi da
 
 ---
 
-## 8. Histori Pembayaran
+## 8. Persetujuan & Rekap Pencairan Dana Pensiun
 
 ### 8.1 Ketentuan Umum
 
-Pencatatan pembayaran dilakukan melalui tabel `histori_pembayaran`.
+Persetujuan dan rekap pencairan dikelola melalui tabel `rekap_pencairan`.
 
-Sistem mencatat histori pembayaran yang dilakukan oleh Divisi Keuangan. Sistem tidak terhubung dengan layanan perbankan dan tidak melakukan transfer dana secara nyata.
+Sistem memfasilitasi Divisi Keuangan cabang untuk menyetujui daftar pencairan bulanan dan mengekspor dokumen rekap (`.xlsx` & PDF) ke Kantor Pusat. Sistem tidak terhubung dengan layanan perbankan dan tidak melakukan transfer dana secara nyata.
 
-### 8.2 Data Histori Pembayaran
+### 8.2 Data Rekap Pencairan
 
-Data pembayaran yang dicatat meliputi NIP, hasil perhitungan terkait, tanggal, jumlah, status, petugas keuangan, dan nomor referensi. Rincian kolom serta tipe datanya tercantum pada bagian 5.6.
+Data yang disimpan meliputi NIP, ID hasil perhitungan terkait, periode bulan (`YYYY-MM`), tanggal disetujui, jumlah pencairan, status (`Disetujui` atau `Diekspor ke Pusat`), waktu ekspor (`tanggal_ekspor`), serta petugas keuangan cabang (`id_keuangan`). Rincian kolom serta tipe datanya tercantum pada bagian 5.6.
 
-### 8.3 Status Pembayaran
+### 8.3 Status Pencairan
 
-Nilai status yang digunakan pada data SQL adalah:
+Nilai status resmi yang digunakan pada tabel `rekap_pencairan` adalah:
 
-- `Berhasil`
-- `Gagal`
-- `Diproses`
+- `Disetujui`: perhitungan sudah disetujui oleh Divisi Keuangan cabang untuk masuk daftar pencairan periode bulan tertentu.
+- `Diekspor ke Pusat`: daftar pencairan sudah diekspor (`.xlsx` / PDF) untuk dikirimkan ke bagian keuangan Kantor Pusat.
 
-Aplikasi harus membatasi input status agar konsisten dengan nilai yang digunakan tersebut.
+### 8.4 Validasi Persetujuan & Ekspor
 
-### 8.4 Validasi Pencatatan Pembayaran
+Sebelum menyimpan persetujuan ke `rekap_pencairan`, sistem memastikan NIP berstatus aktif, hasil perhitungan terkait tersedia dan belum pernah disetujui sebelumnya (`id_perhitungan` unik), periode bulan valid (`YYYY-MM`), serta nominal sama persis dengan total perhitungan (`up + upmk`). Sistem juga mencatat akun petugas keuangan yang menyetujui.
 
-Sebelum menyimpan histori pembayaran, sistem harus memastikan NIP dan hasil perhitungan terkait tersedia, jumlah pembayaran valid, serta nomor referensi telah diisi dan belum pernah digunakan. Sistem juga mencatat akun petugas keuangan yang melakukan pencatatan.
-
-### 8.5 Hak Akses Histori Pembayaran
+### 8.5 Hak Akses Rekap Pencairan
 
 **Divisi Keuangan:**
 
-- Melihat histori pembayaran.
-- Mencatat histori pembayaran.
-- Melihat tanggal, jumlah, dan status pembayaran.
+- Melihat daftar rekap pencairan dan filter per periode bulan.
+- Menyetujui hasil perhitungan ke daftar pencairan bulanan.
+- Mengekspor Rekap Pencairan dalam format Excel (`.xlsx`) dan PDF.
 
 **Pensiunan:**
 
-- Melihat histori pembayaran miliknya sendiri.
-- Tidak dapat melihat histori milik pensiunan lain.
-- Tidak dapat mengubah data histori pembayaran.
+- Melihat status pengajuan & rekap pencairan miliknya sendiri.
+- Tidak dapat melihat data milik pensiunan lain.
+- Tidak dapat mengubah data rekap pencairan.
 
-### 8.6 Batasan Fitur Histori Pembayaran
+### 8.6 Batasan Operasional Kantor Pusat
 
-Pada struktur database saat ini:
-
-- Belum tersedia kolom periode pembayaran khusus.
-- Belum tersedia snapshot nama bank dan nomor rekening pada saat pembayaran.
-- Belum tersedia kolom alasan kegagalan pembayaran atau waktu pemrosesan khusus.
-- Belum ada constraint untuk mencegah pembayaran berstatus `Berhasil` lebih dari satu kali untuk NIP dan periode yang sama.
-
-Jika laporan periodik atau pencegahan pembayaran ganda diperlukan, definisi periode dan aturan validasinya perlu disepakati terlebih dahulu.
+Aplikasi ini khusus digunakan oleh Kantor Cabang (`hrd` dan `keuangan`) dan Portal Pensiunan (`pensiunan`). Bagian keuangan Kantor Pusat tidak login ke aplikasi, melainkan menerima file hasil **Export Rekap Pencairan (Excel `.xlsx` / PDF)** melalui email atau sistem internal perusahaan sebagai dasar eksekusi transfer dana melalui layanan perbankan perusahaan masing-masing.
 
 ---
 
@@ -571,30 +558,24 @@ Jika laporan periodik atau pencegahan pembayaran ganda diperlukan, definisi peri
 | 8   | Perhitungan berhasil                 | Sistem menyimpan hasil ke `perhitungan_pensiun` |
 | 9   | Data gaji atau aturan tidak tersedia | Sistem menolak proses perhitungan               |
 
-### 9.5 Pengujian Histori Pembayaran
+### 9.5 Pengujian Persetujuan, Export Rekap Pencairan, & Portal Pensiunan
 
-| No. | Skenario Pengujian                                    | Hasil yang Diharapkan                              |
-| --- | ----------------------------------------------------- | -------------------------------------------------- |
-| 1   | Divisi Keuangan mencatat pembayaran dengan data valid | Sistem menyimpan histori pembayaran                |
-| 2   | Petugas memasukkan NIP yang tidak terdaftar           | Sistem menolak pencatatan                          |
-| 3   | Petugas memasukkan jumlah pembayaran                  | Sistem menyimpan jumlah pembayaran                 |
-| 4   | Petugas memilih status Berhasil                       | Sistem menyimpan status Berhasil                   |
-| 5   | Petugas memilih status Gagal                          | Sistem menyimpan status Gagal                      |
-| 6   | Petugas memilih status Diproses                       | Sistem menyimpan status Diproses                   |
-| 7   | Pensiunan membuka histori pembayaran                  | Sistem menampilkan histori miliknya                |
-| 8   | Pensiunan mencoba melihat histori pensiunan lain      | Sistem menolak akses                               |
-| 9   | Histori pembayaran belum tersedia                     | Sistem menampilkan pesan bahwa data belum tersedia |
+| No. | Skenario Pengujian                                                 | Hasil yang Diharapkan                                                 |
+| --- | ------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| 1   | Divisi Keuangan menyetujui pencairan dengan data valid             | Sistem menyimpan ke `rekap_pencairan` dengan status `Disetujui`       |
+| 2   | Petugas memilih hasil perhitungan yang sudah disetujui sebelumnya  | Sistem menolak persetujuan ganda untuk `id_perhitungan` yang sama     |
+| 3   | Petugas memasukkan periode bulan tidak valid atau nominal salah    | Sistem menolak persetujuan                                            |
+| 4   | Divisi Keuangan mengekspor rekap pencairan ke Excel (`.xlsx`)      | Sistem mengunduh file `.xlsx` valid berisi daftar rekening & nominal  |
+| 5   | Pensiunan membuka status pencairan miliknya                        | Sistem menampilkan progres persetujuan/ekspor miliknya               |
+| 6   | Pensiunan mencoba melihat detail pencairan pensiunan lain          | Sistem menolak akses (403)                                            |
+| 7   | Data rekap pencairan belum tersedia                                | Sistem menampilkan pesan bahwa data belum tersedia                    |
 
 ---
 
-## 10. Hal yang Perlu Dikonfirmasi Sebelum Implementasi
+## 10. Keputusan Arsitektur yang Telah Ditetapkan
 
-Beberapa keputusan berikut perlu disepakati oleh tim agar implementasi konsisten:
-
-1. **Periode pembayaran:** tentukan definisi periode yang akan digunakan untuk laporan pembayaran.
-2. **Pembayaran ganda:** tentukan apakah satu pensiunan hanya boleh memiliki satu pembayaran berstatus `Berhasil` dalam satu periode. Jika iya, database dan validasi aplikasi perlu mendukung aturan tersebut.
-3. **Informasi tambahan pembayaran:** konfirmasi apakah tim membutuhkan penyimpanan snapshot rekening, alasan kegagalan pembayaran, atau waktu pemrosesan khusus.
-
-Hal-hal di atas merupakan kebutuhan yang belum tercakup pada struktur database saat ini, bukan fitur yang sudah tersedia.
+1. **Periode pencairan:** setiap persetujuan pencairan menggunakan kolom `periode_bulan` berformat `YYYY-MM` pada tabel `rekap_pencairan`.
+2. **Pencegahan pengajuan ganda:** satu hasil perhitungan (`id_perhitungan`) hanya boleh masuk satu kali ke `rekap_pencairan` (dibatasi `UNIQUE` constraint).
+3. **Eksekusi transfer oleh Kantor Pusat:** transfer dana tidak dilakukan lewat aplikasi dan tidak ada pencatatan nomor referensi bank; pengiriman data ke Kantor Pusat dilakukan lewat fitur **Export Rekap Pencairan (Excel `.xlsx` & PDF)**.
 
 **Akhir Dokumen PRD**

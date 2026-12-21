@@ -67,11 +67,11 @@ class Pensiunan extends Model
             ->latestOfMany('id_perhitungan');
     }
 
-    public function historiPembayaran(): HasMany
+    public function rekapPencairan(): HasMany
     {
-        return $this->hasMany(HistoriPembayaran::class, 'nip', 'nip')
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id_pembayaran');
+        return $this->hasMany(RekapPencairan::class, 'nip', 'nip')
+            ->orderByDesc('periode_bulan')
+            ->orderByDesc('id_pencairan');
     }
 
     public function berkas(): HasMany

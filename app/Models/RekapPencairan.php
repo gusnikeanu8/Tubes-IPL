@@ -5,38 +5,37 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class HistoriPembayaran extends Model
+class RekapPencairan extends Model
 {
-    public const STATUS_BERHASIL = 'Berhasil';
+    public const STATUS_DISETUJUI = 'Disetujui';
 
-    public const STATUS_GAGAL = 'Gagal';
-
-    public const STATUS_DIPROSES = 'Diproses';
+    public const STATUS_DIEKSPOR = 'Diekspor ke Pusat';
 
     public const STATUSES = [
-        self::STATUS_BERHASIL,
-        self::STATUS_GAGAL,
-        self::STATUS_DIPROSES,
+        self::STATUS_DISETUJUI,
+        self::STATUS_DIEKSPOR,
     ];
 
-    protected $table = 'histori_pembayaran';
+    protected $table = 'rekap_pencairan';
 
-    protected $primaryKey = 'id_pembayaran';
+    protected $primaryKey = 'id_pencairan';
 
     protected $fillable = [
         'nip',
         'id_perhitungan',
-        'tanggal',
+        'periode_bulan',
+        'tanggal_disetujui',
         'jumlah',
         'status',
+        'tanggal_ekspor',
         'id_keuangan',
-        'no_referensi',
     ];
 
     protected function casts(): array
     {
         return [
-            'tanggal' => 'date',
+            'tanggal_disetujui' => 'date',
+            'tanggal_ekspor' => 'datetime',
             'jumlah' => 'decimal:2',
         ];
     }

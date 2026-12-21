@@ -1,48 +1,46 @@
 @php
     $namaPetugas ??= auth()->user()->nama ?? 'Dinda Anggraini';
     $data = require resource_path('views/keuangan/partials/preview_data.php');
-    $transactions ??= $data['transactions'];
+    $rekapList ??= $data['rekap_pencairan'];
 
     $summary ??= [
-        'total_dibayarkan_fmt' => 'Rp 4.970.000.000',
+        'total_diekspor_fmt' => 'Rp 4.970.000.000',
         'total_terhitung_fmt' => 'Rp 9.968.000.000',
         'total_terhitung_short' => 'Rp 9,97 M',
-        'total_menunggu_fmt' => 'Rp 4.550.000.000',
+        'total_menunggu_fmt' => 'Rp 4.998.000.000',
         'total_pensiunan' => 20,
-        'berhasil_count' => 8,
-        'diproses_count' => 1,
-        'gagal_count' => 1,
-        'belum_dicatat_count' => 10,
+        'diekspor_count' => 8,
+        'disetujui_count' => 2,
+        'belum_diajukan_count' => 10,
         'realisasi_persen' => 50,
     ];
 
     $donutItems ??= [
-        ['key' => 'berhasil', 'label' => 'Berhasil Dicatat', 'amount_short' => 'Rp 4,97 M', 'percent' => 49.9, 'color' => 'var(--color-success)'],
-        ['key' => 'belum', 'label' => 'Belum Dicatat', 'amount_short' => 'Rp 4,30 M', 'percent' => 43.1, 'color' => 'var(--color-ocean-blue)'],
-        ['key' => 'gagal', 'label' => 'Status Gagal', 'amount_short' => 'Rp 448 Jt', 'percent' => 4.5, 'color' => 'var(--color-error)'],
-        ['key' => 'diproses', 'label' => 'Status Diproses', 'amount_short' => 'Rp 252 Jt', 'percent' => 2.5, 'color' => 'var(--color-golden-amber)'],
+        ['key' => 'diekspor', 'label' => 'Diekspor ke Pusat', 'amount_short' => 'Rp 4,97 M', 'percent' => 49.9, 'color' => 'var(--color-success)'],
+        ['key' => 'belum', 'label' => 'Belum Disetujui', 'amount_short' => 'Rp 4,30 M', 'percent' => 43.1, 'color' => 'var(--color-ocean-blue)'],
+        ['key' => 'disetujui', 'label' => 'Siap Diekspor (Disetujui)', 'amount_short' => 'Rp 700 Jt', 'percent' => 7.0, 'color' => 'var(--color-golden-amber)'],
     ];
 
     $trendGridLabels ??= ['Rp 5 M', 'Rp 3,7 M', 'Rp 2,5 M', 'Rp 1,2 M', 'Rp 0'];
 
     $trendPoints ??= [
-        ['label' => 'Jun', 'amount' => 1250000000, 'formatted' => 'Rp 1,25 M'],
         ['label' => 'Jul', 'amount' => 1820000000, 'formatted' => 'Rp 1,82 M'],
         ['label' => 'Agu', 'amount' => 2460000000, 'formatted' => 'Rp 2,46 M'],
         ['label' => 'Sep', 'amount' => 3180000000, 'formatted' => 'Rp 3,18 M'],
-        ['label' => 'Okt', 'amount' => 4350000000, 'formatted' => 'Rp 4,35 M'],
+        ['label' => 'Okt', 'amount' => 4312000000, 'formatted' => 'Rp 4,31 M'],
         ['label' => 'Nov', 'amount' => 4970000000, 'formatted' => 'Rp 4,97 M'],
+        ['label' => 'Des', 'amount' => 5670000000, 'formatted' => 'Rp 5,67 M'],
     ];
 
     $budgetCards ??= [
-        ['title' => 'Uang Pesangon (UP)', 'caption' => 'Rp 3,23 M / Rp 6,41 M', 'percent' => 50, 'icon' => 'wallet', 'color' => 'var(--color-ocean-blue)'],
-        ['title' => 'UPMK Masa Kerja', 'caption' => 'Rp 1,74 M / Rp 3,56 M', 'percent' => 49, 'icon' => 'calculator', 'color' => 'var(--color-midnight-navy)'],
-        ['title' => 'Pensiunan Gol. IV', 'caption' => '4 dari 7 tercatat berhasil', 'percent' => 57, 'icon' => 'users', 'color' => 'var(--color-success)'],
-        ['title' => 'Pensiunan Gol. III', 'caption' => '4 dari 11 tercatat berhasil', 'percent' => 36, 'icon' => 'users', 'color' => 'var(--color-golden-amber)'],
-        ['title' => 'Pensiunan Gol. II', 'caption' => 'Belum tercatat berhasil', 'percent' => 25, 'icon' => 'clock', 'color' => 'var(--color-error)'],
+        ['title' => 'Uang Pesangon (UP)', 'caption' => 'Rp 3,64 M / Rp 6,41 M', 'percent' => 57, 'icon' => 'wallet', 'color' => 'var(--color-ocean-blue)'],
+        ['title' => 'UPMK Masa Kerja', 'caption' => 'Rp 2,03 M / Rp 3,56 M', 'percent' => 57, 'icon' => 'calculator', 'color' => 'var(--color-midnight-navy)'],
+        ['title' => 'Pensiunan Gol. IV', 'caption' => '4 dari 7 masuk rekap', 'percent' => 57, 'icon' => 'users', 'color' => 'var(--color-success)'],
+        ['title' => 'Pensiunan Gol. III', 'caption' => '5 dari 11 masuk rekap', 'percent' => 45, 'icon' => 'users', 'color' => 'var(--color-golden-amber)'],
+        ['title' => 'Pensiunan Gol. II', 'caption' => '1 dari 2 masuk rekap', 'percent' => 50, 'icon' => 'clock', 'color' => 'var(--color-ocean-blue)'],
     ];
 
-    $recentPayments ??= array_slice($transactions, 0, 5);
+    $recentApprovals ??= array_slice($rekapList, 0, 5);
 @endphp
 
 @extends('layouts.app')
@@ -53,7 +51,7 @@
     @include('keuangan.partials.sidebar', [
         'activeMenu' => 'dashboard',
         'namaPetugas' => $namaPetugas,
-        'pendingBadge' => $summary['diproses_count'] + $summary['gagal_count'],
+        'pendingBadge' => $summary['disetujui_count'],
     ])
 @endsection
 
@@ -105,17 +103,17 @@
     <header class="dash-header">
         <div>
             <h1 class="dash-greeting">Selamat datang, {{ $namaPetugas }}</h1>
-            <p class="dash-subtitle">Ringkasan perhitungan UP/UPMK dan pencatatan histori pembayaran dana pensiun.</p>
+            <p class="dash-subtitle">Ringkasan perhitungan UP/UPMK dan persetujuan Rekap Pencairan cabang untuk Kantor Pusat.</p>
         </div>
 
         <div class="dash-header-actions">
-            <a href="{{ auth()->check() && Route::has('keuangan.perhitungan') ? route('keuangan.perhitungan') : route('preview.keuangan.perhitungan') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+            <a href="{{ route('preview.keuangan.perhitungan') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                 <x-icon name="calculator" :size="17" />
                 <span>Hitung Pensiun</span>
             </a>
             <a href="{{ route('preview.keuangan.pembayaran.create') }}" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.65rem;">
                 <x-icon name="plus-circle" :size="17" />
-                <span>Catat Pembayaran</span>
+                <span>Setujui Pencairan</span>
             </a>
         </div>
     </header>
@@ -128,9 +126,9 @@
                     <div class="kpi-icon-badge kpi-icon-badge--success">
                         <x-icon name="check-circle" :size="20" />
                     </div>
-                    <p class="kpi-label">Tercatat Berhasil</p>
-                    <p class="kpi-value">{{ $summary['total_dibayarkan_fmt'] }}</p>
-                    <p class="kpi-meta kpi-meta--up">↗ {{ $summary['berhasil_count'] }} catatan berstatus Berhasil</p>
+                    <p class="kpi-label">Diekspor ke Pusat</p>
+                    <p class="kpi-value">{{ $summary['total_diekspor_fmt'] }}</p>
+                    <p class="kpi-meta kpi-meta--up">↗ {{ $summary['diekspor_count'] }} pensiunan dikirim ke pusat</p>
                 </div>
                 <svg class="kpi-sparkline" viewBox="0 0 180 34" preserveAspectRatio="none" aria-hidden="true">
                     <path d="M2 28 C 28 24, 42 18, 68 20 C 95 22, 118 11, 142 12 C 156 13, 168 6, 178 4" fill="none" stroke="var(--color-success)" stroke-width="2.4" stroke-linecap="round" />
@@ -160,9 +158,9 @@
                     <div class="kpi-icon-badge kpi-icon-badge--amber">
                         <x-icon name="clock" :size="20" />
                     </div>
-                    <p class="kpi-label">Belum Dicatat &amp; Diproses</p>
+                    <p class="kpi-label">Belum &amp; Siap Ekspor</p>
                     <p class="kpi-value">{{ $summary['total_menunggu_fmt'] }}</p>
-                    <p class="kpi-meta kpi-meta--warn">{{ $summary['belum_dicatat_count'] }} belum dicatat · {{ $summary['diproses_count'] }} diproses</p>
+                    <p class="kpi-meta kpi-meta--warn">{{ $summary['belum_diajukan_count'] }} belum disetujui · {{ $summary['disetujui_count'] }} siap ekspor</p>
                 </div>
                 <svg class="kpi-sparkline" viewBox="0 0 180 34" preserveAspectRatio="none" aria-hidden="true">
                     <path d="M2 26 C 34 22, 60 25, 88 18 C 118 11, 144 15, 178 7" fill="none" stroke="var(--color-golden-amber)" stroke-width="2.4" stroke-linecap="round" />
@@ -176,14 +174,14 @@
                     <div class="kpi-icon-badge kpi-icon-badge--navy">
                         <x-icon name="trend-up" :size="20" />
                     </div>
-                    <p class="kpi-label">Cakupan Pencatatan</p>
+                    <p class="kpi-label">Cakupan Rekap Pusat</p>
                     <p class="kpi-value">{{ $summary['realisasi_persen'] }}%</p>
                 </div>
                 <div>
-                    <div class="kpi-progress" role="progressbar" aria-valuenow="{{ $summary['realisasi_persen'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase pencatatan histori pembayaran">
+                    <div class="kpi-progress" role="progressbar" aria-valuenow="{{ $summary['realisasi_persen'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase rekap pencairan ke pusat">
                         <div class="kpi-progress-bar" style="width: {{ $summary['realisasi_persen'] }}%;"></div>
                     </div>
-                    <p class="kpi-meta kpi-meta--warn mb-0">{{ $summary['berhasil_count'] }} dari {{ $summary['total_pensiunan'] }} tercatat berhasil</p>
+                    <p class="kpi-meta kpi-meta--warn mb-0">{{ $summary['diekspor_count'] + $summary['disetujui_count'] }} dari {{ $summary['total_pensiunan'] }} masuk rekap pencairan</p>
                 </div>
             </article>
         </div>
@@ -323,7 +321,7 @@
                 </div>
 
                 <div class="dash-highlight-bar">
-                    <span>Akumulasi catatan berstatus Berhasil meningkat</span>
+                    <span>Akumulasi pengajuan rekap pencairan ke Pusat meningkat</span>
                     <span class="text-success fw-bold">+14,2% ↗</span>
                 </div>
             </div>
@@ -361,12 +359,12 @@
         </div>
     </section>
 
-    {{-- Tabel Histori Pembayaran Terbaru --}}
-    <section class="dash-panel mb-4" id="histori-terbaru" aria-label="Histori pembayaran terbaru">
+    {{-- Tabel Rekap Pencairan Terbaru --}}
+    <section class="dash-panel mb-4" id="histori-terbaru" aria-label="Rekap pencairan terbaru">
         <div class="dash-panel-header">
             <h2 class="dash-panel-title">
                 <x-icon name="history" :size="19" />
-                <span>Histori Pembayaran Terbaru</span>
+                <span>Rekap Pencairan Terbaru</span>
             </h2>
             <a href="{{ route('preview.keuangan.pembayaran') }}" class="dash-panel-link">Lihat Semua →</a>
         </div>
@@ -375,41 +373,41 @@
             <table class="table dash-table">
                 <thead>
                     <tr>
-                        <th>Tanggal</th>
-                        <th>No. Referensi</th>
+                        <th>Periode</th>
+                        <th>Tgl Disetujui</th>
                         <th>Pensiunan</th>
-                        <th>Rekening Terdaftar</th>
+                        <th>Rekening Tujuan</th>
                         <th>Status</th>
                         <th class="text-end">Jumlah</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($recentPayments as $payment)
+                    @foreach ($recentApprovals as $item)
                         @php
-                            $statusSlug = strtolower($payment['status']);
+                            $statusSlug = str_replace(' ', '-', strtolower($item['status']));
                         @endphp
                         <tr>
-                            <td class="text-nowrap">{{ $payment['tanggal'] }}</td>
-                            <td class="fw-semibold text-nowrap">{{ $payment['no_referensi'] }}</td>
+                            <td class="fw-semibold text-nowrap">{{ $item['periode_bulan'] }}</td>
+                            <td class="text-nowrap">{{ $item['tanggal'] }}</td>
                             <td>
-                                <div class="fw-bold">{{ $payment['nama'] }}</div>
-                                <div class="text-muted small">NIP {{ $payment['nip'] }} · {{ $payment['jabatan'] }}</div>
+                                <div class="fw-bold">{{ $item['nama'] }}</div>
+                                <div class="text-muted small">NIP {{ $item['nip'] }} · {{ $item['jabatan'] }}</div>
                             </td>
                             <td>
                                 <span class="d-inline-flex align-items-center gap-2">
                                     <x-icon name="bank" :size="16" />
-                                    <span>{{ $payment['nama_bank'] }}</span>
+                                    <span>{{ $item['nama_bank'] }}</span>
                                 </span>
                             </td>
                             <td>
                                 <span class="status-pill status-pill--{{ $statusSlug }}">
-                                    {{ $payment['status'] }}
+                                    {{ $item['status'] }}
                                 </span>
                             </td>
-                            <td class="text-end fw-bold text-nowrap">{{ $payment['jumlah_fmt'] }}</td>
+                            <td class="text-end fw-bold text-nowrap">{{ $item['jumlah_fmt'] }}</td>
                             <td class="text-end">
-                                <a href="{{ route('preview.keuangan.pembayaran.show', $payment['id']) }}" class="btn btn-outline-primary btn-dash-sm">
+                                <a href="{{ route('preview.keuangan.pembayaran.show', $item['id']) }}" class="btn btn-outline-primary btn-dash-sm">
                                     Detail
                                 </a>
                             </td>
@@ -421,15 +419,15 @@
     </section>
 
     {{-- Banner Aksi Bawah --}}
-    <section class="dash-bottom-banner" id="pembayaran-segera" aria-label="Aksi cepat pencatatan pembayaran">
+    <section class="dash-bottom-banner" id="pembayaran-segera" aria-label="Aksi cepat persetujuan dan export rekap">
         <div>
-            <h2 class="h5 fw-bold mb-1">Siap mencatat histori pembayaran berikutnya?</h2>
+            <h2 class="h5 fw-bold mb-1">Siap menyetujui &amp; mengekspor rekap pencairan bulan ini?</h2>
             <p class="mb-0 opacity-75 small">
-                Terdapat {{ $summary['belum_dicatat_count'] }} hasil perhitungan pensiun yang belum dicatat pembayarannya dan {{ $summary['gagal_count'] }} catatan berstatus Gagal.
+                Terdapat {{ $summary['belum_diajukan_count'] }} hasil perhitungan pensiun belum diajukan dan {{ $summary['disetujui_count'] }} data berstatus Disetujui siap diekspor ke Kantor Pusat.
             </p>
         </div>
-        <a href="{{ route('preview.keuangan.pembayaran.create') }}" class="btn btn-warning dash-bottom-banner-btn">
-            Catat Pembayaran Baru →
+        <a href="{{ route('preview.keuangan.laporan') }}" class="btn btn-warning dash-bottom-banner-btn">
+            Buka Export Rekap Pusat →
         </a>
     </section>
 @endsection

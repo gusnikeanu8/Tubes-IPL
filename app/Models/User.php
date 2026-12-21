@@ -46,8 +46,8 @@ class User extends Authenticatable
         return $this->hasMany(PerhitunganPensiun::class, 'id_keuangan', 'id');
     }
 
-    public function pembayaranKeuangan(): HasMany
+    public function rekapPencairanKeuangan(): HasMany
     {
-        return $this->hasMany(HistoriPembayaran::class, 'id_keuangan', 'id');
+        return $this->hasMany(RekapPencairan::class, 'id_keuangan', 'id');
     }
 }

@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AturanPerhitungan;
 use App\Models\GajiPensiun;
-use App\Models\HistoriPembayaran;
 use App\Models\Pensiunan;
 use App\Models\PerhitunganPensiun;
+use App\Models\RekapPencairan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -137,24 +137,26 @@ class PensiunanModuleTest extends TestCase
             'total' => '840000000.00',
         ]);
 
-        $bayarBambang = HistoriPembayaran::query()->create([
+        $rekapBambang = RekapPencairan::query()->create([
             'nip' => $pensiunanBambang->nip,
             'id_perhitungan' => $hitungBambang->id_perhitungan,
-            'tanggal' => '2026-11-29',
+            'periode_bulan' => '2026-11',
+            'tanggal_disetujui' => '2026-11-29',
             'jumlah' => '980000000.00',
-            'status' => 'Berhasil',
+            'status' => RekapPencairan::STATUS_DIEKSPOR,
+            'tanggal_ekspor' => '2026-11-30 09:30:00',
             'id_keuangan' => $keuangan->id,
-            'no_referensi' => 'TRX-000001',
         ]);
 
-        $bayarSiti = HistoriPembayaran::query()->create([
+        $rekapSiti = RekapPencairan::query()->create([
             'nip' => $pensiunanSiti->nip,
             'id_perhitungan' => $hitungSiti->id_perhitungan,
-            'tanggal' => '2026-11-29',
+            'periode_bulan' => '2026-11',
+            'tanggal_disetujui' => '2026-11-29',
             'jumlah' => '840000000.00',
-            'status' => 'Berhasil',
+            'status' => RekapPencairan::STATUS_DIEKSPOR,
+            'tanggal_ekspor' => '2026-11-30 09:30:00',
             'id_keuangan' => $keuangan->id,
-            'no_referensi' => 'TRX-000002',
         ]);
 
         return compact(
@@ -169,8 +171,8 @@ class PensiunanModuleTest extends TestCase
             'aturan',
             'hitungBambang',
             'hitungSiti',
-            'bayarBambang',
-            'bayarSiti',
+            'rekapBambang',
+            'rekapSiti',
         );
     }
 
@@ -260,10 +262,10 @@ class PensiunanModuleTest extends TestCase
         $response->assertSee('Bambang Wijaya');
         $response->assertSee('198501001');
         $response->assertSee('Rp 980.000.000');
-        $response->assertSee('TRX-000001');
+        $response->assertSee('November 2026');
+        $response->assertSee('Diekspor ke Pusat');
         $response->assertSee('Bank Mandiri');
         $response->assertDontSee('Siti Rahmawati');
-        $response->assertDontSee('TRX-000002');
         $response->assertDontSee('Rp 840.000.000');
     }
 
@@ -284,50 +286,69 @@ class PensiunanModuleTest extends TestCase
         $response->assertSee('33 tahun');
     }
 
-    public function test_halaman_histori_dan_detail_slip_menolak_akses_ke_pensiunan_lain(): void
+    public function test_halaman_status_pencairan_dan_detail_menolak_akses_ke_pensiunan_lain(): void
     {
         $data = $this->seedSampleData();
 
         $this->actingAs($data['userBambang'])
             ->get(route('pensiunan.histori'))
             ->assertOk()
-            ->assertSee('TRX-000001')
-            ->assertDontSee('TRX-000002');
+            ->assertSee('November 2026')
+            ->assertSee('Rp 980.000.000')
+            ->assertDontSee('Rp 840.000.000');
 
         $this->actingAs($data['userBambang'])
-            ->get(route('pensiunan.histori.show', $data['bayarBambang']->id_pembayaran))
+            ->get(route('pensiunan.histori.show', $data['rekapBambang']->id_pencairan))
             ->assertOk()
-            ->assertSee('TRX-000001')
+            ->assertSee('Rincian Persetujuan Pencairan')
             ->assertSee('Dinda Anggraini');
 
         $this->actingAs($data['userBambang'])
-            ->get(route('pensiunan.histori.show', $data['bayarSiti']->id_pembayaran))
+            ->get(route('pensiunan.histori.show', $data['rekapSiti']->id_pencairan))
             ->assertForbidden();
     }
 
-    public function test_halaman_histori_mendukung_filter_status_dan_pencarian(): void
+    public function test_halaman_status_pencairan_mendukung_filter_status_dan_pencarian(): void
     {
         $data = $this->seedSampleData();
 
-        HistoriPembayaran::query()->create([
+        $hitungBaru = PerhitunganPensiun::query()->create([
             'nip' => $data['pensiunanBambang']->nip,
-            'id_perhitungan' => $data['hitungBambang']->id_perhitungan,
-            'tanggal' => '2026-12-01',
-            'jumlah' => '50000000.00',
-            'status' => 'Diproses',
+            'id_gaji' => $data['gajiBambang']->id_gaji,
+            'id_aturan' => $data['aturan']->id_aturan,
             'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-000099',
+            'tanggal' => '2026-12-01 10:00:00',
+            'masa_kerja' => 396,
+            'masa_kerja_bulat' => 33,
+            'total_upah' => '35000000.00',
+            'bulan_up' => 9,
+            'bulan_upmk' => 10,
+            'faktor_up' => '2.00',
+            'faktor_upmk' => '1.00',
+            'up' => '630000000.00',
+            'upmk' => '350000000.00',
+            'total' => '980000000.00',
+        ]);
+
+        RekapPencairan::query()->create([
+            'nip' => $data['pensiunanBambang']->nip,
+            'id_perhitungan' => $hitungBaru->id_perhitungan,
+            'periode_bulan' => '2026-12',
+            'tanggal_disetujui' => '2026-12-01',
+            'jumlah' => '980000000.00',
+            'status' => RekapPencairan::STATUS_DISETUJUI,
+            'id_keuangan' => $data['keuangan']->id,
         ]);
 
         $response = $this->actingAs($data['userBambang'])
-            ->get(route('pensiunan.histori', ['status' => 'diproses', 'q' => 'TRX-000099']));
+            ->get(route('pensiunan.histori', ['status' => 'disetujui', 'q' => '2026-12']));
 
         $response->assertOk();
-        $response->assertSee('TRX-000099');
-        $response->assertDontSee('TRX-000001');
+        $response->assertSee('Desember 2026');
+        $response->assertDontSee('November 2026');
     }
 
-    public function test_halaman_histori_menampilkan_pesan_jika_belum_ada_pembayaran(): void
+    public function test_halaman_status_pencairan_menampilkan_pesan_jika_belum_ada_data(): void
     {
         $userKosong = User::query()->create([
             'nama' => 'Citra Lestari',
@@ -352,7 +373,7 @@ class PensiunanModuleTest extends TestCase
         $this->actingAs($userKosong)
             ->get(route('pensiunan.histori'))
             ->assertOk()
-            ->assertSee('Belum ada histori pembayaran yang tersedia untuk akun Anda.');
+            ->assertSee('Belum ada data persetujuan pencairan yang tersedia untuk akun Anda.');
     }
 
     public function test_halaman_profil_dan_akun_tanpa_tautan_pensiunan_ditangani_dengan_baik(): void

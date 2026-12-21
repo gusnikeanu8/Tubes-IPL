@@ -118,37 +118,38 @@ INSERT INTO `gaji_pensiun` (`id_gaji`, `nip`, `jabatan`, `pokok`, `tunjangan`, `
 -- --------------------------------------------------------
 
 --
--- Table structure for table `histori_pembayaran`
+-- Table structure for table `rekap_pencairan`
 --
 
-CREATE TABLE `histori_pembayaran` (
-  `id_pembayaran` bigint UNSIGNED NOT NULL,
+CREATE TABLE `rekap_pencairan` (
+  `id_pencairan` bigint UNSIGNED NOT NULL,
   `nip` varchar(30) NOT NULL,
   `id_perhitungan` bigint UNSIGNED NOT NULL,
-  `tanggal` date NOT NULL,
+  `periode_bulan` varchar(7) NOT NULL,
+  `tanggal_disetujui` date NOT NULL,
   `jumlah` decimal(15,2) NOT NULL,
   `status` varchar(30) NOT NULL,
+  `tanggal_ekspor` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
-  `id_keuangan` bigint UNSIGNED NOT NULL,
-  `no_referensi` varchar(50) NOT NULL
+  `id_keuangan` bigint UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `histori_pembayaran`
+-- Dumping data for table `rekap_pencairan`
 --
 
-INSERT INTO `histori_pembayaran` (`id_pembayaran`, `nip`, `id_perhitungan`, `tanggal`, `jumlah`, `status`, `created_at`, `updated_at`, `id_keuangan`, `no_referensi`) VALUES
-(1, '198501001', 1, '2026-11-29', '980000000.00', 'Berhasil', NULL, NULL, 2001, 'TRX-000001'),
-(2, '198501002', 2, '2026-11-29', '840000000.00', 'Berhasil', NULL, NULL, 2001, 'TRX-000002'),
-(3, '198501003', 3, '2026-11-29', '756000000.00', 'Berhasil', NULL, NULL, 2002, 'TRX-000003'),
-(4, '198501004', 4, '2026-11-29', '644000000.00', 'Berhasil', NULL, NULL, 2002, 'TRX-000004'),
-(5, '198501005', 5, '2026-11-29', '560000000.00', 'Berhasil', NULL, NULL, 2001, 'TRX-000005'),
-(6, '198501006', 6, '2026-11-29', '532000000.00', 'Berhasil', NULL, NULL, 2002, 'TRX-000006'),
-(7, '198501007', 7, '2026-11-29', '448000000.00', 'Gagal', NULL, NULL, 2001, 'TRX-000007'),
-(8, '198501008', 8, '2026-11-29', '364000000.00', 'Berhasil', NULL, NULL, 2002, 'TRX-000008'),
-(9, '198501009', 9, '2026-11-29', '294000000.00', 'Berhasil', NULL, NULL, 2001, 'TRX-000009'),
-(10, '198501010', 10, '2026-11-29', '252000000.00', 'Diproses', NULL, NULL, 2002, 'TRX-000010');
+INSERT INTO `rekap_pencairan` (`id_pencairan`, `nip`, `id_perhitungan`, `periode_bulan`, `tanggal_disetujui`, `jumlah`, `status`, `tanggal_ekspor`, `created_at`, `updated_at`, `id_keuangan`) VALUES
+(1, '198501001', 1, '2026-11', '2026-11-29', '980000000.00', 'Diekspor ke Pusat', '2026-11-30 09:30:00', NULL, NULL, 2001),
+(2, '198501002', 2, '2026-11', '2026-11-29', '840000000.00', 'Diekspor ke Pusat', '2026-11-30 09:30:00', NULL, NULL, 2001),
+(3, '198501003', 3, '2026-11', '2026-11-29', '756000000.00', 'Diekspor ke Pusat', '2026-11-30 09:30:00', NULL, NULL, 2002),
+(4, '198501004', 4, '2026-11', '2026-11-29', '644000000.00', 'Diekspor ke Pusat', '2026-11-30 09:30:00', NULL, NULL, 2002),
+(5, '198501005', 5, '2026-11', '2026-11-29', '560000000.00', 'Diekspor ke Pusat', '2026-11-30 09:30:00', NULL, NULL, 2001),
+(6, '198501006', 6, '2026-11', '2026-11-29', '532000000.00', 'Diekspor ke Pusat', '2026-11-30 09:30:00', NULL, NULL, 2002),
+(7, '198501007', 7, '2026-12', '2026-12-10', '448000000.00', 'Disetujui', NULL, NULL, NULL, 2001),
+(8, '198501008', 8, '2026-12', '2026-12-12', '364000000.00', 'Diekspor ke Pusat', '2026-12-15 10:15:00', NULL, NULL, 2002),
+(9, '198501009', 9, '2026-12', '2026-12-12', '294000000.00', 'Diekspor ke Pusat', '2026-12-15 10:15:00', NULL, NULL, 2001),
+(10, '198501010', 10, '2026-12', '2026-12-18', '252000000.00', 'Disetujui', NULL, NULL, NULL, 2002);
 
 -- --------------------------------------------------------
 
@@ -318,14 +319,14 @@ ALTER TABLE `gaji_pensiun`
   ADD KEY `idx_gaji_pensiun_nip` (`nip`);
 
 --
--- Indexes for table `histori_pembayaran`
+-- Indexes for table `rekap_pencairan`
 --
-ALTER TABLE `histori_pembayaran`
-  ADD PRIMARY KEY (`id_pembayaran`),
-  ADD UNIQUE KEY `uq_no_referensi` (`no_referensi`),
-  ADD KEY `idx_histori_nip_tanggal` (`nip`,`tanggal`),
-  ADD KEY `fk_histori_user_keuangan` (`id_keuangan`),
-  ADD KEY `idx_histori_perhitungan` (`id_perhitungan`);
+ALTER TABLE `rekap_pencairan`
+  ADD PRIMARY KEY (`id_pencairan`),
+  ADD UNIQUE KEY `uq_rekap_perhitungan` (`id_perhitungan`),
+  ADD KEY `idx_rekap_nip_periode` (`nip`,`periode_bulan`),
+  ADD KEY `idx_rekap_periode_status` (`periode_bulan`,`status`),
+  ADD KEY `fk_rekap_user_keuangan` (`id_keuangan`);
 
 --
 -- Indexes for table `pensiunan`
@@ -370,10 +371,10 @@ ALTER TABLE `gaji_pensiun`
   MODIFY `id_gaji` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
 
 --
--- AUTO_INCREMENT for table `histori_pembayaran`
+-- AUTO_INCREMENT for table `rekap_pencairan`
 --
-ALTER TABLE `histori_pembayaran`
-  MODIFY `id_pembayaran` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+ALTER TABLE `rekap_pencairan`
+  MODIFY `id_pencairan` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `perhitungan_pensiun`
@@ -398,12 +399,12 @@ ALTER TABLE `gaji_pensiun`
   ADD CONSTRAINT `fk_gaji_pensiun_pensiunan` FOREIGN KEY (`nip`) REFERENCES `pensiunan` (`nip`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
--- Constraints for table `histori_pembayaran`
+-- Constraints for table `rekap_pencairan`
 --
-ALTER TABLE `histori_pembayaran`
-  ADD CONSTRAINT `fk_histori_pensiunan` FOREIGN KEY (`nip`) REFERENCES `pensiunan` (`nip`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_histori_perhitungan` FOREIGN KEY (`id_perhitungan`) REFERENCES `perhitungan_pensiun` (`id_perhitungan`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_histori_user_keuangan` FOREIGN KEY (`id_keuangan`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `rekap_pencairan`
+  ADD CONSTRAINT `fk_rekap_pensiunan` FOREIGN KEY (`nip`) REFERENCES `pensiunan` (`nip`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_rekap_perhitungan` FOREIGN KEY (`id_perhitungan`) REFERENCES `perhitungan_pensiun` (`id_perhitungan`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_rekap_user_keuangan` FOREIGN KEY (`id_keuangan`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
 -- Constraints for table `pensiunan`
