@@ -229,9 +229,9 @@ class HrdDashboardTest extends TestCase
             'name' => 'Dinda Anggraini',
         ]);
         $keuanganView->assertSee('Selamat datang, Dinda Anggraini');
-        $keuanganView->assertSee('Tercatat Berhasil');
+        $keuanganView->assertSee('Diekspor ke Pusat');
         $keuanganView->assertSee('Perhitungan Pensiun');
-        $keuanganView->assertSee('Histori Pembayaran');
+        $keuanganView->assertSee('Rekap Pencairan');
 
         $pensiunanView = $this->view('dashboard', [
             'roleLabel' => 'Pensiunan',
@@ -240,7 +240,7 @@ class HrdDashboardTest extends TestCase
         $pensiunanView->assertSee('Selamat datang, Bambang Wijaya');
         $pensiunanView->assertSee('Ringkasan Pensiun');
 
-        $this->get(route('preview.keuangan.dashboard'))->assertStatus(200)->assertSee('Tercatat Berhasil');
+        $this->get(route('preview.keuangan.dashboard'))->assertStatus(200)->assertSee('Diekspor ke Pusat');
         $this->get(route('preview.pensiunan.dashboard'))->assertStatus(200)->assertSee('Ringkasan Pensiun');
         $this->get(route('login'))->assertStatus(200)->assertSee('Username atau Email');
     }

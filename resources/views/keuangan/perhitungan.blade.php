@@ -16,13 +16,13 @@
     ];
 
     $daftarPerhitungan ??= [
-        ['id_perhitungan' => 1, 'nip' => '198501001', 'nama' => 'Bambang Wijaya', 'golongan' => 'IV/a', 'masa_kerja_bulat' => 33, 'total_upah_fmt' => 'Rp 35.000.000', 'up_fmt' => 'Rp 630.000.000', 'upmk_fmt' => 'Rp 350.000.000', 'total_fmt' => 'Rp 980.000.000', 'status_bayar' => 'Sudah Dicatat'],
-        ['id_perhitungan' => 2, 'nip' => '198501002', 'nama' => 'Siti Rahmawati', 'golongan' => 'III/d', 'masa_kerja_bulat' => 32, 'total_upah_fmt' => 'Rp 30.000.000', 'up_fmt' => 'Rp 540.000.000', 'upmk_fmt' => 'Rp 300.000.000', 'total_fmt' => 'Rp 840.000.000', 'status_bayar' => 'Sudah Dicatat'],
-        ['id_perhitungan' => 11, 'nip' => '198501011', 'nama' => 'Farhan Nugraha', 'golongan' => 'III/c', 'masa_kerja_bulat' => 23, 'total_upah_fmt' => 'Rp 7.000.000', 'up_fmt' => 'Rp 126.000.000', 'upmk_fmt' => 'Rp 56.000.000', 'total_fmt' => 'Rp 182.000.000', 'status_bayar' => 'Belum Dicatat'],
-        ['id_perhitungan' => 12, 'nip' => '198501012', 'nama' => 'Laras Wulandari', 'golongan' => 'IV/a', 'masa_kerja_bulat' => 30, 'total_upah_fmt' => 'Rp 20.000.000', 'up_fmt' => 'Rp 360.000.000', 'upmk_fmt' => 'Rp 200.000.000', 'total_fmt' => 'Rp 560.000.000', 'status_bayar' => 'Belum Dicatat'],
-        ['id_perhitungan' => 13, 'nip' => '198501013', 'nama' => 'Fajar Ramadhan', 'golongan' => 'III/d', 'masa_kerja_bulat' => 28, 'total_upah_fmt' => 'Rp 19.000.000', 'up_fmt' => 'Rp 342.000.000', 'upmk_fmt' => 'Rp 190.000.000', 'total_fmt' => 'Rp 532.000.000', 'status_bayar' => 'Belum Dicatat'],
-        ['id_perhitungan' => 14, 'nip' => '198501014', 'nama' => 'Ayu Permatasari', 'golongan' => 'III/b', 'masa_kerja_bulat' => 28, 'total_upah_fmt' => 'Rp 16.000.000', 'up_fmt' => 'Rp 288.000.000', 'upmk_fmt' => 'Rp 160.000.000', 'total_fmt' => 'Rp 448.000.000', 'status_bayar' => 'Belum Dicatat'],
-        ['id_perhitungan' => 15, 'nip' => '198501015', 'nama' => 'Hendra Saputra', 'golongan' => 'IV/b', 'masa_kerja_bulat' => 24, 'total_upah_fmt' => 'Rp 13.000.000', 'up_fmt' => 'Rp 234.000.000', 'upmk_fmt' => 'Rp 130.000.000', 'total_fmt' => 'Rp 364.000.000', 'status_bayar' => 'Belum Dicatat'],
+        ['id_perhitungan' => 1, 'nip' => '198501001', 'nama' => 'Bambang Wijaya', 'golongan' => 'IV/a', 'masa_kerja_bulat' => 33, 'total_upah_fmt' => 'Rp 35.000.000', 'up_fmt' => 'Rp 630.000.000', 'upmk_fmt' => 'Rp 350.000.000', 'total_fmt' => 'Rp 980.000.000', 'status_bayar' => 'Sudah Disetujui'],
+        ['id_perhitungan' => 2, 'nip' => '198501002', 'nama' => 'Siti Rahmawati', 'golongan' => 'III/d', 'masa_kerja_bulat' => 32, 'total_upah_fmt' => 'Rp 30.000.000', 'up_fmt' => 'Rp 540.000.000', 'upmk_fmt' => 'Rp 300.000.000', 'total_fmt' => 'Rp 840.000.000', 'status_bayar' => 'Sudah Disetujui'],
+        ['id_perhitungan' => 11, 'nip' => '198501011', 'nama' => 'Farhan Nugraha', 'golongan' => 'III/c', 'masa_kerja_bulat' => 23, 'total_upah_fmt' => 'Rp 7.000.000', 'up_fmt' => 'Rp 126.000.000', 'upmk_fmt' => 'Rp 56.000.000', 'total_fmt' => 'Rp 182.000.000', 'status_bayar' => 'Belum Diajukan'],
+        ['id_perhitungan' => 12, 'nip' => '198501012', 'nama' => 'Laras Wulandari', 'golongan' => 'IV/a', 'masa_kerja_bulat' => 30, 'total_upah_fmt' => 'Rp 20.000.000', 'up_fmt' => 'Rp 360.000.000', 'upmk_fmt' => 'Rp 200.000.000', 'total_fmt' => 'Rp 560.000.000', 'status_bayar' => 'Belum Diajukan'],
+        ['id_perhitungan' => 13, 'nip' => '198501013', 'nama' => 'Fajar Ramadhan', 'golongan' => 'III/d', 'masa_kerja_bulat' => 28, 'total_upah_fmt' => 'Rp 19.000.000', 'up_fmt' => 'Rp 342.000.000', 'upmk_fmt' => 'Rp 190.000.000', 'total_fmt' => 'Rp 532.000.000', 'status_bayar' => 'Belum Diajukan'],
+        ['id_perhitungan' => 14, 'nip' => '198501014', 'nama' => 'Ayu Permatasari', 'golongan' => 'III/b', 'masa_kerja_bulat' => 28, 'total_upah_fmt' => 'Rp 16.000.000', 'up_fmt' => 'Rp 288.000.000', 'upmk_fmt' => 'Rp 160.000.000', 'total_fmt' => 'Rp 448.000.000', 'status_bayar' => 'Belum Diajukan'],
+        ['id_perhitungan' => 15, 'nip' => '198501015', 'nama' => 'Hendra Saputra', 'golongan' => 'IV/b', 'masa_kerja_bulat' => 24, 'total_upah_fmt' => 'Rp 13.000.000', 'up_fmt' => 'Rp 234.000.000', 'upmk_fmt' => 'Rp 130.000.000', 'total_fmt' => 'Rp 364.000.000', 'status_bayar' => 'Belum Diajukan'],
     ];
 
     $ringkasan ??= [
@@ -92,9 +92,9 @@
                         <div class="kpi-icon-badge kpi-icon-badge--amber">
                             <x-icon name="clock" :size="20" />
                         </div>
-                        <p class="kpi-label">Belum Dicatat Pembayaran</p>
+                        <p class="kpi-label">Belum Masuk Rekap Pencairan</p>
                         <p class="kpi-value mb-1">{{ $ringkasan['belum_dicatat'] }} Data ({{ $ringkasan['total_belum_dicatat_fmt'] }})</p>
-                        <p class="kpi-meta kpi-meta--warn mb-0">Siap dicatat pembayarannya</p>
+                        <p class="kpi-meta kpi-meta--warn mb-0">Siap disetujui untuk pencairan</p>
                     </div>
                 </article>
             </div>
@@ -321,10 +321,10 @@
                         <input type="search" placeholder="Cari nama atau NIP..." aria-label="Cari nama atau NIP pensiunan" data-filter-search>
                     </div>
 
-                    <select class="form-select dash-input" style="width: auto; min-height: 2.6rem;" aria-label="Filter status pencatatan" data-filter-status>
+                    <select class="form-select dash-input" style="width: auto; min-height: 2.6rem;" aria-label="Filter status persetujuan" data-filter-status>
                         <option value="all">Semua Status</option>
-                        <option value="belum">Belum Dicatat</option>
-                        <option value="sudah">Sudah Dicatat</option>
+                        <option value="belum">Belum Diajukan</option>
+                        <option value="sudah">Sudah Disetujui</option>
                     </select>
                 </div>
             </div>
@@ -340,14 +340,14 @@
                             <th>UP</th>
                             <th>UPMK</th>
                             <th>Total Pensiun</th>
-                            <th>Pencatatan</th>
+                            <th>Status Rekap</th>
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($daftarPerhitungan as $row)
                             @php
-                                $isRecorded = $row['status_bayar'] === 'Sudah Dicatat';
+                                $isRecorded = in_array($row['status_bayar'], ['Sudah Disetujui', 'Sudah Dicatat'], true);
                             @endphp
                             <tr
                                 data-filter-row
@@ -375,7 +375,7 @@
                                     </button>
                                     @if (!$isRecorded)
                                         <a href="{{ route('preview.keuangan.pembayaran.create', ['nip' => $row['nip']]) }}" class="btn btn-warning btn-dash-sm ms-1">
-                                            Catat Bayar
+                                            Setujui Pencairan
                                         </a>
                                     @endif
                                 </td>

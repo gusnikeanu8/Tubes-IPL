@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AturanPerhitungan;
 use App\Models\GajiPensiun;
-use App\Models\HistoriPembayaran;
 use App\Models\Pensiunan;
 use App\Models\PerhitunganPensiun;
+use App\Models\RekapPencairan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -160,25 +160,26 @@ class KeuanganPembayaranTest extends TestCase
         );
     }
 
-    public function test_tamu_dan_role_non_keuangan_tidak_dapat_mengakses_rute_pembayaran(): void
+    public function test_tamu_dan_role_non_keuangan_tidak_dapat_mengakses_rute_pencairan(): void
     {
         $data = $this->seedFixtures();
 
-        $pembayaran = HistoriPembayaran::query()->create([
+        $rekap = RekapPencairan::query()->create([
             'nip' => $data['pensiunanA']->nip,
             'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-            'tanggal' => '2026-12-10',
+            'periode_bulan' => '2026-12',
+            'tanggal_disetujui' => '2026-12-10',
             'jumlah' => '182000000.00',
-            'status' => HistoriPembayaran::STATUS_DIPROSES,
+            'status' => RekapPencairan::STATUS_DISETUJUI,
             'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-AUTH-001',
         ]);
 
         $this->get(route('keuangan.pembayaran.create'))->assertRedirect(route('login'));
         $this->post(route('keuangan.pembayaran.store'), [])->assertRedirect(route('login'));
-        $this->post(route('keuangan.pembayaran.status', $pembayaran->id_pembayaran), [
-            'status' => HistoriPembayaran::STATUS_BERHASIL,
+        $this->post(route('keuangan.pembayaran.status', $rekap->id_pencairan), [
+            'status' => RekapPencairan::STATUS_DIEKSPOR,
         ])->assertRedirect(route('login'));
+        $this->get(route('keuangan.rekap.export-xlsx'))->assertRedirect(route('login'));
 
         foreach ([$data['hrd'], $data['userA']] as $nonKeuangan) {
             $this->actingAs($nonKeuangan)
@@ -190,25 +191,29 @@ class KeuanganPembayaranTest extends TestCase
                 ->assertForbidden();
 
             $this->actingAs($nonKeuangan)
-                ->post(route('keuangan.pembayaran.status', $pembayaran->id_pembayaran), [
-                    'status' => HistoriPembayaran::STATUS_BERHASIL,
+                ->post(route('keuangan.pembayaran.status', $rekap->id_pencairan), [
+                    'status' => RekapPencairan::STATUS_DIEKSPOR,
                 ])
+                ->assertForbidden();
+
+            $this->actingAs($nonKeuangan)
+                ->get(route('keuangan.rekap.export-xlsx'))
                 ->assertForbidden();
         }
     }
 
-    public function test_halaman_buat_pembayaran_menampilkan_kandidat_belum_berhasil_dan_info_rekening(): void
+    public function test_halaman_persetujuan_pencairan_menampilkan_kandidat_belum_disetujui_dan_tanpa_status_pembayaran_manual(): void
     {
         $data = $this->seedFixtures();
 
-        HistoriPembayaran::query()->create([
+        RekapPencairan::query()->create([
             'nip' => $data['pensiunanB']->nip,
             'id_perhitungan' => $data['perhitunganB']->id_perhitungan,
-            'tanggal' => '2026-12-01',
+            'periode_bulan' => '2026-12',
+            'tanggal_disetujui' => '2026-12-01',
             'jumlah' => '560000000.00',
-            'status' => HistoriPembayaran::STATUS_BERHASIL,
+            'status' => RekapPencairan::STATUS_DISETUJUI,
             'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-DONE-001',
         ]);
 
         $response = $this->actingAs($data['keuangan'])
@@ -220,9 +225,11 @@ class KeuanganPembayaranTest extends TestCase
         $response->assertSee('Farhan Nugraha');
         $response->assertSee('1000000011');
         $response->assertDontSee('Laras Wulandari');
+        $response->assertDontSee('Status Pembayaran *');
+        $response->assertDontSee('Nomor Referensi Pembayaran');
     }
 
-    public function test_halaman_buat_pembayaran_aman_saat_tidak_ada_kandidat_perhitungan(): void
+    public function test_halaman_persetujuan_aman_saat_tidak_ada_kandidat_perhitungan(): void
     {
         $keuangan = User::query()->create([
             'nama' => 'Dinda Anggraini',
@@ -235,73 +242,37 @@ class KeuanganPembayaranTest extends TestCase
             ->get(route('keuangan.pembayaran.create'));
 
         $response->assertOk();
-        $response->assertSee('Belum ada hasil perhitungan yang tersedia untuk dicatat');
+        $response->assertSee('Belum ada hasil perhitungan yang menunggu persetujuan');
     }
 
-    public function test_keuangan_dapat_menyimpan_catatan_pembayaran_untuk_semua_status_resmi(): void
+    public function test_keuangan_dapat_menyetujui_pencairan_dan_otomatis_berstatus_disetujui(): void
     {
         $data = $this->seedFixtures();
 
-        $responseGagal = $this->actingAs($data['keuangan'])
+        $response = $this->actingAs($data['keuangan'])
             ->from(route('keuangan.pembayaran.create'))
             ->post(route('keuangan.pembayaran.store'), [
                 'nip' => $data['pensiunanA']->nip,
                 'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
+                'periode_bulan' => '2026-12',
+                'tanggal_disetujui' => '2026-12-10',
                 'jumlah' => 182000000,
-                'tanggal' => '2026-12-10',
-                'no_referensi' => 'TRX-000101',
-                'status' => HistoriPembayaran::STATUS_GAGAL,
             ]);
 
-        $responseGagal->assertRedirect(route('keuangan.pembayaran.create'));
-        $responseGagal->assertSessionHas('status', 'Catatan pembayaran TRX-000101 berhasil disimpan.');
+        $response->assertRedirect(route('keuangan.pembayaran.create'));
+        $response->assertSessionHas('status', 'Pencairan periode 2026-12 untuk NIP 198501011 berhasil disetujui.');
 
-        $responseDiproses = $this->actingAs($data['keuangan'])
-            ->from(route('keuangan.pembayaran.create'))
-            ->post(route('keuangan.pembayaran.store'), [
-                'nip' => $data['pensiunanA']->nip,
-                'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-                'jumlah' => '182000000.00',
-                'tanggal' => '2026-12-11',
-                'no_referensi' => 'TRX-000102',
-                'status' => HistoriPembayaran::STATUS_DIPROSES,
-            ]);
-
-        $responseDiproses->assertRedirect(route('keuangan.pembayaran.create'));
-
-        $responseBerhasil = $this->actingAs($data['keuangan'])
-            ->from(route('keuangan.pembayaran.create'))
-            ->post(route('keuangan.pembayaran.store'), [
-                'nip' => $data['pensiunanB']->nip,
-                'id_perhitungan' => $data['perhitunganB']->id_perhitungan,
-                'jumlah' => 560000000,
-                'tanggal' => '2026-12-12',
-                'no_referensi' => 'TRX-000103',
-                'status' => HistoriPembayaran::STATUS_BERHASIL,
-            ]);
-
-        $responseBerhasil->assertRedirect(route('keuangan.pembayaran.create'));
-
-        $this->assertDatabaseHas('histori_pembayaran', [
+        $this->assertDatabaseHas('rekap_pencairan', [
             'nip' => $data['pensiunanA']->nip,
             'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
+            'periode_bulan' => '2026-12',
             'jumlah' => '182000000.00',
-            'status' => HistoriPembayaran::STATUS_GAGAL,
+            'status' => RekapPencairan::STATUS_DISETUJUI,
             'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-000101',
-        ]);
-
-        $this->assertDatabaseHas('histori_pembayaran', [
-            'nip' => $data['pensiunanB']->nip,
-            'id_perhitungan' => $data['perhitunganB']->id_perhitungan,
-            'jumlah' => '560000000.00',
-            'status' => HistoriPembayaran::STATUS_BERHASIL,
-            'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-000103',
         ]);
     }
 
-    public function test_store_menolak_nominal_tidak_sama_persis_dengan_total_perhitungan(): void
+    public function test_store_menolak_nominal_tidak_sesuai_dan_periode_tidak_valid(): void
     {
         $data = $this->seedFixtures();
 
@@ -311,167 +282,92 @@ class KeuanganPembayaranTest extends TestCase
                 ->post(route('keuangan.pembayaran.store'), [
                     'nip' => $data['pensiunanA']->nip,
                     'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
+                    'periode_bulan' => '2026-12',
+                    'tanggal_disetujui' => '2026-12-12',
                     'jumlah' => $nominalTidakSesuai,
-                    'tanggal' => '2026-12-12',
-                    'no_referensi' => 'TRX-BAD-'.$nominalTidakSesuai,
-                    'status' => HistoriPembayaran::STATUS_BERHASIL,
                 ]);
 
             $response->assertRedirect(route('keuangan.pembayaran.create'));
             $response->assertSessionHasErrors('jumlah');
         }
 
-        $this->assertDatabaseCount('histori_pembayaran', 0);
+        $badPeriod = $this->actingAs($data['keuangan'])
+            ->from(route('keuangan.pembayaran.create'))
+            ->post(route('keuangan.pembayaran.store'), [
+                'nip' => $data['pensiunanA']->nip,
+                'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
+                'periode_bulan' => '2026-13',
+                'tanggal_disetujui' => '2026-12-12',
+                'jumlah' => 182000000,
+            ]);
+
+        $badPeriod->assertSessionHasErrors('periode_bulan');
+        $this->assertDatabaseCount('rekap_pencairan', 0);
     }
 
-    public function test_store_menolak_id_perhitungan_milik_nip_lain_dan_no_referensi_duplikat(): void
+    public function test_store_menolak_id_perhitungan_milik_nip_lain_dan_pengajuan_ganda(): void
     {
         $data = $this->seedFixtures();
 
-        HistoriPembayaran::query()->create([
+        RekapPencairan::query()->create([
             'nip' => $data['pensiunanB']->nip,
             'id_perhitungan' => $data['perhitunganB']->id_perhitungan,
-            'tanggal' => '2026-12-10',
+            'periode_bulan' => '2026-12',
+            'tanggal_disetujui' => '2026-12-10',
             'jumlah' => '560000000.00',
-            'status' => HistoriPembayaran::STATUS_DIPROSES,
+            'status' => RekapPencairan::STATUS_DISETUJUI,
             'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-DUP-001',
         ]);
 
-        // id_perhitungan milik Laras tapi dikirim dengan NIP Farhan
         $mismatch = $this->actingAs($data['keuangan'])
             ->from(route('keuangan.pembayaran.create'))
             ->post(route('keuangan.pembayaran.store'), [
                 'nip' => $data['pensiunanA']->nip,
                 'id_perhitungan' => $data['perhitunganB']->id_perhitungan,
+                'periode_bulan' => '2026-12',
+                'tanggal_disetujui' => '2026-12-12',
                 'jumlah' => 560000000,
-                'tanggal' => '2026-12-12',
-                'no_referensi' => 'TRX-NEW-001',
-                'status' => HistoriPembayaran::STATUS_BERHASIL,
             ]);
 
-        $mismatch->assertRedirect(route('keuangan.pembayaran.create'));
         $mismatch->assertSessionHasErrors('id_perhitungan');
 
-        // no_referensi duplikat & status tidak valid
-        $dupRef = $this->actingAs($data['keuangan'])
+        $duplicate = $this->actingAs($data['keuangan'])
             ->from(route('keuangan.pembayaran.create'))
             ->post(route('keuangan.pembayaran.store'), [
-                'nip' => $data['pensiunanA']->nip,
-                'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-                'jumlah' => 182000000,
-                'tanggal' => '2026-12-12',
-                'no_referensi' => 'TRX-DUP-001',
-                'status' => 'Selesai',
+                'nip' => $data['pensiunanB']->nip,
+                'id_perhitungan' => $data['perhitunganB']->id_perhitungan,
+                'periode_bulan' => '2026-12',
+                'tanggal_disetujui' => '2026-12-12',
+                'jumlah' => 560000000,
             ]);
 
-        $dupRef->assertRedirect(route('keuangan.pembayaran.create'));
-        $dupRef->assertSessionHasErrors(['no_referensi', 'status']);
-
-        $this->assertDatabaseCount('histori_pembayaran', 1);
+        $duplicate->assertSessionHasErrors('id_perhitungan');
+        $this->assertDatabaseCount('rekap_pencairan', 1);
     }
 
-    public function test_store_mencegah_pembayaran_ganda_bila_id_perhitungan_sudah_berhasil(): void
+    public function test_export_xlsx_menghasilkan_file_xlsx_valid_dan_menandai_diekspor_ke_pusat(): void
     {
         $data = $this->seedFixtures();
 
-        HistoriPembayaran::query()->create([
+        $rekap = RekapPencairan::query()->create([
             'nip' => $data['pensiunanA']->nip,
             'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-            'tanggal' => '2026-12-10',
+            'periode_bulan' => '2026-12',
+            'tanggal_disetujui' => '2026-12-10',
             'jumlah' => '182000000.00',
-            'status' => HistoriPembayaran::STATUS_BERHASIL,
+            'status' => RekapPencairan::STATUS_DISETUJUI,
             'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-PAID-001',
         ]);
 
         $response = $this->actingAs($data['keuangan'])
-            ->from(route('keuangan.pembayaran.create'))
-            ->post(route('keuangan.pembayaran.store'), [
-                'nip' => $data['pensiunanA']->nip,
-                'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-                'jumlah' => 182000000,
-                'tanggal' => '2026-12-12',
-                'no_referensi' => 'TRX-PAID-002',
-                'status' => HistoriPembayaran::STATUS_BERHASIL,
-            ]);
+            ->get(route('keuangan.rekap.export-xlsx', ['periode' => '2026-12']));
 
-        $response->assertRedirect(route('keuangan.pembayaran.create'));
-        $response->assertSessionHasErrors('id_perhitungan');
-        $this->assertDatabaseCount('histori_pembayaran', 1);
-    }
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertStringStartsWith("PK\x03\x04", $response->getContent());
 
-    public function test_update_status_mensimulasikan_perubahan_status_dan_mencegah_duplikasi_berhasil(): void
-    {
-        $data = $this->seedFixtures();
-
-        $pembayaran1 = HistoriPembayaran::query()->create([
-            'nip' => $data['pensiunanA']->nip,
-            'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-            'tanggal' => '2026-12-10',
-            'jumlah' => '182000000.00',
-            'status' => HistoriPembayaran::STATUS_DIPROSES,
-            'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-SIM-001',
-        ]);
-
-        $pembayaran2 = HistoriPembayaran::query()->create([
-            'nip' => $data['pensiunanA']->nip,
-            'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
-            'tanggal' => '2026-12-11',
-            'jumlah' => '182000000.00',
-            'status' => HistoriPembayaran::STATUS_DIPROSES,
-            'id_keuangan' => $data['keuangan']->id,
-            'no_referensi' => 'TRX-SIM-002',
-        ]);
-
-        // Simulasi Diproses -> Gagal
-        $toGagal = $this->actingAs($data['keuangan'])
-            ->from('/preview/keuangan/pembayaran/'.$pembayaran1->id_pembayaran)
-            ->post(route('keuangan.pembayaran.status', $pembayaran1->id_pembayaran), [
-                'status' => HistoriPembayaran::STATUS_GAGAL,
-            ]);
-
-        $toGagal->assertRedirect('/preview/keuangan/pembayaran/'.$pembayaran1->id_pembayaran);
-        $this->assertSame(HistoriPembayaran::STATUS_GAGAL, $pembayaran1->fresh()->status);
-
-        // Simulasi Gagal -> Berhasil
-        $toBerhasil = $this->actingAs($data['keuangan'])
-            ->from('/preview/keuangan/pembayaran/'.$pembayaran1->id_pembayaran)
-            ->post(route('keuangan.pembayaran.status', $pembayaran1->id_pembayaran), [
-                'status' => HistoriPembayaran::STATUS_BERHASIL,
-            ]);
-
-        $toBerhasil->assertRedirect('/preview/keuangan/pembayaran/'.$pembayaran1->id_pembayaran);
-        $this->assertSame(HistoriPembayaran::STATUS_BERHASIL, $pembayaran1->fresh()->status);
-
-        // Tidak bisa mengembalikan Berhasil -> Gagal
-        $revert = $this->actingAs($data['keuangan'])
-            ->from('/preview/keuangan/pembayaran/'.$pembayaran1->id_pembayaran)
-            ->post(route('keuangan.pembayaran.status', $pembayaran1->id_pembayaran), [
-                'status' => HistoriPembayaran::STATUS_GAGAL,
-            ]);
-
-        $revert->assertSessionHasErrors('status');
-        $this->assertSame(HistoriPembayaran::STATUS_BERHASIL, $pembayaran1->fresh()->status);
-
-        // Tidak bisa menandai transaksi lain untuk id_perhitungan yang sama menjadi Berhasil
-        $duplicate = $this->actingAs($data['keuangan'])
-            ->from('/preview/keuangan/pembayaran/'.$pembayaran2->id_pembayaran)
-            ->post(route('keuangan.pembayaran.status', $pembayaran2->id_pembayaran), [
-                'status' => HistoriPembayaran::STATUS_BERHASIL,
-            ]);
-
-        $duplicate->assertSessionHasErrors('status');
-        $this->assertSame(HistoriPembayaran::STATUS_DIPROSES, $pembayaran2->fresh()->status);
-
-        // Status tidak valid ditolak
-        $invalid = $this->actingAs($data['keuangan'])
-            ->from('/preview/keuangan/pembayaran/'.$pembayaran2->id_pembayaran)
-            ->post(route('keuangan.pembayaran.status', $pembayaran2->id_pembayaran), [
-                'status' => 'Batal',
-            ]);
-
-        $invalid->assertSessionHasErrors('status');
+        $fresh = $rekap->fresh();
+        $this->assertSame(RekapPencairan::STATUS_DIEKSPOR, $fresh->status);
+        $this->assertNotNull($fresh->tanggal_ekspor);
     }
 }

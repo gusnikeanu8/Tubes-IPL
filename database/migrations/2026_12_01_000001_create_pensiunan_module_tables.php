@@ -82,19 +82,21 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasTable('histori_pembayaran')) {
-            Schema::create('histori_pembayaran', function (Blueprint $table) {
-                $table->id('id_pembayaran');
+        if (! Schema::hasTable('rekap_pencairan')) {
+            Schema::create('rekap_pencairan', function (Blueprint $table) {
+                $table->id('id_pencairan');
                 $table->string('nip', 30);
-                $table->unsignedBigInteger('id_perhitungan');
-                $table->date('tanggal');
+                $table->unsignedBigInteger('id_perhitungan')->unique();
+                $table->string('periode_bulan', 7);
+                $table->date('tanggal_disetujui');
                 $table->decimal('jumlah', 15, 2);
                 $table->string('status', 30);
+                $table->dateTime('tanggal_ekspor')->nullable();
                 $table->timestamps();
                 $table->foreignId('id_keuangan')->constrained('users')->cascadeOnUpdate()->restrictOnDelete();
-                $table->string('no_referensi', 50)->unique();
 
-                $table->index(['nip', 'tanggal'], 'idx_histori_nip_tanggal');
+                $table->index(['nip', 'periode_bulan'], 'idx_rekap_nip_periode');
+                $table->index(['periode_bulan', 'status'], 'idx_rekap_periode_status');
                 $table->foreign('nip')->references('nip')->on('pensiunan')->cascadeOnUpdate()->restrictOnDelete();
                 $table->foreign('id_perhitungan')->references('id_perhitungan')->on('perhitungan_pensiun')->cascadeOnUpdate()->restrictOnDelete();
             });
@@ -103,6 +105,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('rekap_pencairan');
         Schema::dropIfExists('histori_pembayaran');
         Schema::dropIfExists('perhitungan_pensiun');
         Schema::dropIfExists('aturan_perhitungan');

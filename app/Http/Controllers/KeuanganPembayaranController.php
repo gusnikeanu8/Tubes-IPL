@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePembayaranRequest;
-use App\Models\HistoriPembayaran;
 use App\Models\PerhitunganPensiun;
+use App\Models\RekapPencairan;
+use App\Services\XlsxExportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
@@ -15,34 +17,25 @@ use Illuminate\View\View;
 
 class KeuanganPembayaranController extends Controller
 {
+    public function __construct(
+        private readonly XlsxExportService $xlsxExportService,
+    ) {}
+
     /**
-     * Menampilkan formulir pencatatan histori pembayaran berdasarkan hasil perhitungan di database.
+     * Menampilkan formulir persetujuan daftar pencairan berdasarkan hasil perhitungan di database.
      */
     public function create(): View
     {
-        $existingRefs = HistoriPembayaran::query()
-            ->pluck('no_referensi')
-            ->flip()
-            ->all();
-
-        $nextRefSequence = ((int) HistoriPembayaran::query()->max('id_pembayaran')) + 1;
-
         $kandidatModels = PerhitunganPensiun::query()
             ->with(['pensiunan', 'gaji'])
-            ->whereDoesntHave('historiPembayaran', function ($query): void {
-                $query->where('status', HistoriPembayaran::STATUS_BERHASIL);
-            })
+            ->whereDoesntHave('rekapPencairan')
             ->orderBy('id_perhitungan')
             ->get();
 
         $kandidatPembayaran = [];
 
         foreach ($kandidatModels as $perhitungan) {
-            $suggestedRef = $this->generateUniqueReference($nextRefSequence, $existingRefs);
-            $existingRefs[$suggestedRef] = true;
-            $nextRefSequence++;
-
-            $kandidatPembayaran[] = $this->formatKandidatPembayaran($perhitungan, $suggestedRef);
+            $kandidatPembayaran[] = $this->formatKandidatPembayaran($perhitungan);
         }
 
         return view('keuangan.buat-pembayaran', [
@@ -52,41 +45,40 @@ class KeuanganPembayaranController extends Controller
     }
 
     /**
-     * Menyimpan catatan histori pembayaran baru setelah melewati validasi server & nominal.
+     * Menyimpan persetujuan pencairan ke tabel rekap_pencairan dengan status otomatis Disetujui.
      */
     public function store(StorePembayaranRequest $request): RedirectResponse
     {
         $validated = $request->validated();
 
-        $pembayaran = DB::transaction(function () use ($request, $validated): HistoriPembayaran {
-            $sudahBerhasil = HistoriPembayaran::query()
+        $rekap = DB::transaction(function () use ($request, $validated): RekapPencairan {
+            $sudahAda = RekapPencairan::query()
                 ->where('id_perhitungan', (int) $validated['id_perhitungan'])
-                ->where('status', HistoriPembayaran::STATUS_BERHASIL)
                 ->lockForUpdate()
                 ->exists();
 
-            if ($sudahBerhasil) {
+            if ($sudahAda) {
                 throw ValidationException::withMessages([
-                    'id_perhitungan' => 'Hasil perhitungan ini sudah memiliki catatan pembayaran berstatus Berhasil.',
+                    'id_perhitungan' => 'Hasil perhitungan ini sudah disetujui dan masuk daftar rekap pencairan.',
                 ]);
             }
 
-            return HistoriPembayaran::query()->create([
+            return RekapPencairan::query()->create([
                 'nip' => $validated['nip'],
                 'id_perhitungan' => (int) $validated['id_perhitungan'],
-                'tanggal' => $validated['tanggal'],
+                'periode_bulan' => $validated['periode_bulan'],
+                'tanggal_disetujui' => $validated['tanggal_disetujui'],
                 'jumlah' => round((float) $validated['jumlah'], 2),
-                'status' => $validated['status'],
+                'status' => RekapPencairan::STATUS_DISETUJUI,
                 'id_keuangan' => $request->user()->id,
-                'no_referensi' => $validated['no_referensi'],
             ]);
         });
 
-        $message = "Catatan pembayaran {$pembayaran->no_referensi} berhasil disimpan.";
+        $message = "Pencairan periode {$rekap->periode_bulan} untuk NIP {$rekap->nip} berhasil disetujui.";
 
         if (Route::has('keuangan.pembayaran.show')) {
             return redirect()
-                ->route('keuangan.pembayaran.show', $pembayaran->id_pembayaran)
+                ->route('keuangan.pembayaran.show', $rekap->id_pencairan)
                 ->with('status', $message);
         }
 
@@ -96,56 +88,40 @@ class KeuanganPembayaranController extends Controller
     }
 
     /**
-     * Memperbarui status simulasi pembayaran (Berhasil / Diproses / Gagal) pada catatan yang ada.
+     * Memperbarui status rekap pencairan (Disetujui -> Diekspor ke Pusat).
      */
     public function updateStatus(Request $request, int $id): RedirectResponse
     {
-        $pembayaran = HistoriPembayaran::query()->findOrFail($id);
+        $rekap = RekapPencairan::query()->findOrFail($id);
 
         $validated = $request->validate([
-            'status' => ['required', 'string', Rule::in(HistoriPembayaran::STATUSES)],
+            'status' => ['required', 'string', Rule::in(RekapPencairan::STATUSES)],
         ], [
-            'status.required' => 'Status pembayaran wajib dipilih.',
-            'status.in' => 'Status pembayaran harus berupa Berhasil, Diproses, atau Gagal.',
+            'status.required' => 'Status pencairan wajib dipilih.',
+            'status.in' => 'Status pencairan harus berupa Disetujui atau Diekspor ke Pusat.',
         ]);
 
         $nextStatus = $validated['status'];
 
         if (
-            $pembayaran->status === HistoriPembayaran::STATUS_BERHASIL
-            && $nextStatus !== HistoriPembayaran::STATUS_BERHASIL
+            $rekap->status === RekapPencairan::STATUS_DIEKSPOR
+            && $nextStatus !== RekapPencairan::STATUS_DIEKSPOR
         ) {
             return back()->withErrors([
-                'status' => 'Status pembayaran yang sudah Berhasil tidak dapat diubah kembali.',
+                'status' => 'Status pencairan yang sudah Diekspor ke Pusat tidak dapat dikembalikan.',
             ]);
         }
 
-        DB::transaction(function () use ($pembayaran, $nextStatus): void {
-            if ($nextStatus === HistoriPembayaran::STATUS_BERHASIL) {
-                $sudahAdaBerhasilLain = HistoriPembayaran::query()
-                    ->where('id_perhitungan', $pembayaran->id_perhitungan)
-                    ->where('status', HistoriPembayaran::STATUS_BERHASIL)
-                    ->where('id_pembayaran', '!=', $pembayaran->id_pembayaran)
-                    ->lockForUpdate()
-                    ->exists();
+        $rekap->update([
+            'status' => $nextStatus,
+            'tanggal_ekspor' => $nextStatus === RekapPencairan::STATUS_DIEKSPOR ? now() : null,
+        ]);
 
-                if ($sudahAdaBerhasilLain) {
-                    throw ValidationException::withMessages([
-                        'status' => 'Hasil perhitungan ini sudah memiliki catatan pembayaran berstatus Berhasil.',
-                    ]);
-                }
-            }
-
-            $pembayaran->update([
-                'status' => $nextStatus,
-            ]);
-        });
-
-        $message = "Status catatan pembayaran #{$pembayaran->id_pembayaran} berhasil diperbarui menjadi {$nextStatus}.";
+        $message = "Status rekap pencairan #{$rekap->id_pencairan} berhasil diperbarui menjadi {$nextStatus}.";
 
         if (Route::has('keuangan.pembayaran.show')) {
             return redirect()
-                ->route('keuangan.pembayaran.show', $pembayaran->id_pembayaran)
+                ->route('keuangan.pembayaran.show', $rekap->id_pencairan)
                 ->with('status', $message);
         }
 
@@ -153,7 +129,130 @@ class KeuanganPembayaranController extends Controller
     }
 
     /**
-     * Memetakan model perhitungan + relasi pensiunan ke struktur kandidat formulir buat-pembayaran.
+     * Mengekspor rekap pencairan ke file Excel (.xlsx) murni dan menandai data yang diekspor.
+     */
+    public function exportXlsx(Request $request): Response
+    {
+        $periode = trim((string) $request->query('periode', 'all'));
+        $status = trim((string) $request->query('status', 'all'));
+
+        $query = RekapPencairan::query()
+            ->with(['pensiunan', 'perhitungan', 'keuangan'])
+            ->orderByDesc('periode_bulan')
+            ->orderBy('nip');
+
+        if ($periode !== '' && $periode !== 'all') {
+            $query->where('periode_bulan', $periode);
+        }
+
+        if ($status !== '' && $status !== 'all') {
+            $query->whereRaw('LOWER(status) = ?', [mb_strtolower($status)]);
+        }
+
+        $items = $query->get();
+
+        DB::transaction(function () use ($items): void {
+            $idsToMark = $items
+                ->where('status', RekapPencairan::STATUS_DISETUJUI)
+                ->pluck('id_pencairan')
+                ->all();
+
+            if ($idsToMark !== []) {
+                RekapPencairan::query()
+                    ->whereIn('id_pencairan', $idsToMark)
+                    ->update([
+                        'status' => RekapPencairan::STATUS_DIEKSPOR,
+                        'tanggal_ekspor' => now(),
+                    ]);
+            }
+        });
+
+        $rows = [];
+        $totalUp = 0.0;
+        $totalUpmk = 0.0;
+        $totalJumlah = 0.0;
+
+        foreach ($items as $idx => $item) {
+            $up = (float) ($item->perhitungan?->up ?? 0);
+            $upmk = (float) ($item->perhitungan?->upmk ?? 0);
+            $jumlah = (float) $item->jumlah;
+
+            $rows[] = [
+                $idx + 1,
+                $item->periode_bulan,
+                $item->nip,
+                $item->pensiunan?->nama ?? '-',
+                $item->pensiunan?->golongan ?? '-',
+                $item->pensiunan?->nama_bank ?? '-',
+                $item->pensiunan?->nomor_rekening ?? '-',
+                $item->pensiunan?->nama_pemilik_rekening ?? ($item->pensiunan?->nama ?? '-'),
+                $up,
+                $upmk,
+                $jumlah,
+                $item->tanggal_disetujui?->format('Y-m-d') ?? '-',
+                RekapPencairan::STATUS_DIEKSPOR,
+                $item->keuangan?->nama ?? '-',
+            ];
+
+            $totalUp += $up;
+            $totalUpmk += $upmk;
+            $totalJumlah += $jumlah;
+        }
+
+        $periodeSuffix = ($periode !== '' && $periode !== 'all') ? $periode : 'semua-periode';
+        $subtitle = 'Periode: '.(($periode !== '' && $periode !== 'all') ? $periode : 'Semua Periode')
+            .' | Diekspor: '.now()->format('d/m/Y H:i')
+            .' | Dasar Eksekusi Transfer Kantor Pusat (PT Jasa Marga (Persero) Tbk)';
+
+        $binary = $this->xlsxExportService->generateWorkbook(
+            sheetTitle: 'Rekap Pencairan',
+            documentHeading: 'REKAP PENCAIRAN DANA PENSIUN KANTOR CABANG',
+            subtitle: $subtitle,
+            headers: [
+                'No',
+                'Periode Bulan',
+                'NIP',
+                'Nama Pensiunan',
+                'Golongan',
+                'Nama Bank',
+                'Nomor Rekening',
+                'Nama Pemilik Rekening',
+                'Nominal UP (Rp)',
+                'Nominal UPMK (Rp)',
+                'Total Pencairan (Rp)',
+                'Tanggal Disetujui',
+                'Status',
+                'Petugas Keuangan Cabang',
+            ],
+            rows: $rows,
+            numericColumnIndexes: [8, 9, 10],
+            totalsRow: [
+                '',
+                '',
+                '',
+                'TOTAL REKAP ('.$items->count().' Pensiunan)',
+                '',
+                '',
+                '',
+                '',
+                $totalUp,
+                $totalUpmk,
+                $totalJumlah,
+                '',
+                '',
+                '',
+            ],
+        );
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Rekap_Pencairan_'.$periodeSuffix.'.xlsx"',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    /**
+     * Memetakan model perhitungan + relasi pensiunan ke struktur kandidat formulir persetujuan pencairan.
      *
      * @return array{
      *     id_perhitungan: int,
@@ -166,11 +265,10 @@ class KeuanganPembayaranController extends Controller
      *     nama_pemilik_rekening: string,
      *     up: float,
      *     upmk: float,
-     *     total: float,
-     *     suggested_ref: string
+     *     total: float
      * }
      */
-    private function formatKandidatPembayaran(PerhitunganPensiun $perhitungan, string $suggestedRef): array
+    private function formatKandidatPembayaran(PerhitunganPensiun $perhitungan): array
     {
         $pensiunan = $perhitungan->pensiunan;
         $gaji = $perhitungan->gaji;
@@ -187,23 +285,7 @@ class KeuanganPembayaranController extends Controller
             'up' => (float) $perhitungan->up,
             'upmk' => (float) $perhitungan->upmk,
             'total' => (float) $perhitungan->total,
-            'suggested_ref' => $suggestedRef,
         ];
-    }
-
-    /**
-     * Menghasilkan nomor referensi unik berformat TRX-000001 yang belum ada di database.
-     *
-     * @param  array<string, mixed>  $existingRefs
-     */
-    private function generateUniqueReference(int &$sequence, array $existingRefs): string
-    {
-        do {
-            $candidate = 'TRX-'.str_pad((string) $sequence, 6, '0', STR_PAD_LEFT);
-            $sequence++;
-        } while (isset($existingRefs[$candidate]));
-
-        return $candidate;
     }
 
     private function resolveStoreAction(): string

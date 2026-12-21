@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\KeuanganPembayaranController;
 use App\Http\Controllers\KeuanganPerhitunganController;
-use App\Http\Controllers\HrdDashboardController;
 use App\Http\Controllers\PensiunanDashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -48,6 +48,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/keuangan/pembayaran/{id}/status', [KeuanganPembayaranController::class, 'updateStatus'])
             ->whereNumber('id')
             ->name('keuangan.pembayaran.status');
+
+        Route::get('/keuangan/rekap/export-xlsx', [KeuanganPembayaranController::class, 'exportXlsx'])
+            ->name('keuangan.rekap.export-xlsx');
     });
 
     Route::middleware('role:pensiunan')->group(function () {

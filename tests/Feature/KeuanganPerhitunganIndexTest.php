@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Http\Controllers\KeuanganPerhitunganController;
 use App\Models\AturanPerhitungan;
 use App\Models\GajiPensiun;
-use App\Models\HistoriPembayaran;
 use App\Models\Pensiunan;
 use App\Models\PerhitunganPensiun;
+use App\Models\RekapPencairan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -198,14 +198,14 @@ class KeuanganPerhitunganIndexTest extends TestCase
             'total' => '182000000.00',
         ]);
 
-        HistoriPembayaran::query()->create([
+        RekapPencairan::query()->create([
             'nip' => $pensiunanA->nip,
             'id_perhitungan' => $hitungA->id_perhitungan,
-            'tanggal' => '2026-11-29',
+            'periode_bulan' => '2026-11',
+            'tanggal_disetujui' => '2026-11-29',
             'jumlah' => '980000000.00',
-            'status' => HistoriPembayaran::STATUS_DIPROSES,
+            'status' => RekapPencairan::STATUS_DISETUJUI,
             'id_keuangan' => $keuangan->id,
-            'no_referensi' => 'TRX-TEST-001',
         ]);
 
         $this->actingAs($keuangan);
@@ -231,10 +231,10 @@ class KeuanganPerhitunganIndexTest extends TestCase
 
         $this->assertCount(2, $data['daftarPerhitungan']);
         $this->assertSame($hitungB->id_perhitungan, $data['daftarPerhitungan'][0]['id_perhitungan']);
-        $this->assertSame('Belum Dicatat', $data['daftarPerhitungan'][0]['status_bayar']);
+        $this->assertSame('Belum Diajukan', $data['daftarPerhitungan'][0]['status_bayar']);
         $this->assertSame('Rp 182.000.000', $data['daftarPerhitungan'][0]['total_fmt']);
         $this->assertSame($hitungA->id_perhitungan, $data['daftarPerhitungan'][1]['id_perhitungan']);
-        $this->assertSame('Sudah Dicatat', $data['daftarPerhitungan'][1]['status_bayar']);
+        $this->assertSame('Sudah Disetujui', $data['daftarPerhitungan'][1]['status_bayar']);
         $this->assertSame('Rp 980.000.000', $data['daftarPerhitungan'][1]['total_fmt']);
 
         $this->assertSame([
@@ -248,8 +248,8 @@ class KeuanganPerhitunganIndexTest extends TestCase
         $this->assertStringContainsString('Bambang Wijaya', $html);
         $this->assertStringContainsString('Farhan Nugraha', $html);
         $this->assertStringContainsString('Tanpa Gaji', $html);
-        $this->assertStringContainsString('Sudah Dicatat', $html);
-        $this->assertStringContainsString('Belum Dicatat', $html);
+        $this->assertStringContainsString('Sudah Disetujui', $html);
+        $this->assertStringContainsString('Belum Diajukan', $html);
         $this->assertStringNotContainsString('Laras Wulandari', $html);
     }
 

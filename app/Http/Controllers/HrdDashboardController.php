@@ -155,13 +155,13 @@ class HrdDashboardController extends Controller
             $pensiunan = Pensiunan::query()->whereKey($nip)->lockForUpdate()->firstOrFail();
             $hasFinancialRecords = $pensiunan->gaji()->exists()
                 || $pensiunan->perhitungan()->exists()
-                || $pensiunan->historiPembayaran()->exists();
+                || $pensiunan->rekapPencairan()->exists();
 
             $user = $pensiunan->user;
             $userHasOtherReferences = $user && (
                 $user->pensiunanDikelolaHrd()->exists()
                 || $user->perhitunganKeuangan()->exists()
-                || $user->pembayaranKeuangan()->exists()
+                || $user->rekapPencairanKeuangan()->exists()
             );
 
             if ($hasFinancialRecords || $userHasOtherReferences) {

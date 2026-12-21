@@ -43,7 +43,7 @@ class KeuanganPerhitunganController extends Controller
 
         $perhitunganModels = PerhitunganPensiun::query()
             ->with('pensiunan')
-            ->withExists('historiPembayaran')
+            ->withExists('rekapPencairan')
             ->orderByDesc('tanggal')
             ->orderByDesc('id_perhitungan')
             ->get();
@@ -54,7 +54,7 @@ class KeuanganPerhitunganController extends Controller
             ->all();
 
         $belumDicatatModels = $perhitunganModels->filter(
-            fn (PerhitunganPensiun $perhitungan): bool => ! (bool) $perhitungan->histori_pembayaran_exists,
+            fn (PerhitunganPensiun $perhitungan): bool => ! (bool) $perhitungan->rekap_pencairan_exists,
         );
 
         $totalBelumDicatat = (float) $belumDicatatModels->sum(
@@ -211,7 +211,7 @@ class KeuanganPerhitunganController extends Controller
      */
     private function formatDaftarPerhitungan(PerhitunganPensiun $perhitungan): array
     {
-        $sudahDicatat = (bool) $perhitungan->histori_pembayaran_exists;
+        $sudahDisetujui = (bool) $perhitungan->rekap_pencairan_exists;
 
         return [
             'id_perhitungan' => (int) $perhitungan->id_perhitungan,
@@ -223,7 +223,7 @@ class KeuanganPerhitunganController extends Controller
             'up_fmt' => $this->formatRupiah($perhitungan->up),
             'upmk_fmt' => $this->formatRupiah($perhitungan->upmk),
             'total_fmt' => $this->formatRupiah($perhitungan->total),
-            'status_bayar' => $sudahDicatat ? 'Sudah Dicatat' : 'Belum Dicatat',
+            'status_bayar' => $sudahDisetujui ? 'Sudah Disetujui' : 'Belum Diajukan',
         ];
     }
 
