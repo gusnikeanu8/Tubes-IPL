@@ -87,7 +87,7 @@
                 </div>
 
                 <div class="col-12 col-md-2">
-                    <a href="{{ route('preview.keuangan.rekening') }}" class="btn btn-outline-primary btn-login-outline w-100" style="min-height: 2.75rem;">
+                    <a href="{{ auth()->check() && Route::has('keuangan.rekening') ? route('keuangan.rekening') : route('preview.keuangan.rekening') }}" class="btn btn-outline-primary btn-login-outline w-100" style="min-height: 2.75rem;">
                         Reset
                     </a>
                 </div>

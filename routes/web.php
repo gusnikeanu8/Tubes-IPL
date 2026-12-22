@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HrdDashboardController;
+use App\Http\Controllers\KeuanganDashboardController;
 use App\Http\Controllers\KeuanganPembayaranController;
 use App\Http\Controllers\KeuanganPerhitunganController;
 use App\Http\Controllers\PensiunanDashboardController;
@@ -30,7 +31,7 @@ Route::middleware('auth')->group(function () {
         ->name('dashboard.hrd');
 
     Route::middleware('role:keuangan')->group(function () {
-        Route::get('/dashboard/keuangan', [DashboardController::class, 'show'])
+        Route::get('/dashboard/keuangan', [KeuanganDashboardController::class, 'index'])
             ->name('dashboard.keuangan');
 
         Route::get('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'index'])
@@ -39,15 +40,28 @@ Route::middleware('auth')->group(function () {
         Route::post('/keuangan/perhitungan', [KeuanganPerhitunganController::class, 'store'])
             ->name('keuangan.perhitungan.store');
 
+        Route::get('/keuangan/pembayaran', [KeuanganPembayaranController::class, 'index'])
+            ->name('keuangan.pembayaran');
+
         Route::get('/keuangan/pembayaran/buat', [KeuanganPembayaranController::class, 'create'])
             ->name('keuangan.pembayaran.create');
 
         Route::post('/keuangan/pembayaran', [KeuanganPembayaranController::class, 'store'])
             ->name('keuangan.pembayaran.store');
 
+        Route::get('/keuangan/pembayaran/{id}', [KeuanganPembayaranController::class, 'show'])
+            ->whereNumber('id')
+            ->name('keuangan.pembayaran.show');
+
         Route::post('/keuangan/pembayaran/{id}/status', [KeuanganPembayaranController::class, 'updateStatus'])
             ->whereNumber('id')
             ->name('keuangan.pembayaran.status');
+
+        Route::get('/keuangan/rekening', [KeuanganDashboardController::class, 'rekening'])
+            ->name('keuangan.rekening');
+
+        Route::get('/keuangan/laporan', [KeuanganPembayaranController::class, 'laporan'])
+            ->name('keuangan.laporan');
 
         Route::get('/keuangan/rekap/export-xlsx', [KeuanganPembayaranController::class, 'exportXlsx'])
             ->name('keuangan.rekap.export-xlsx');

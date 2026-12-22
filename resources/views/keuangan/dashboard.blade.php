@@ -41,6 +41,23 @@
     ];
 
     $recentApprovals ??= array_slice($rekapList, 0, 5);
+
+    $isAuthKeuangan = auth()->check();
+    $perhitunganHref = $isAuthKeuangan && Route::has('keuangan.perhitungan')
+        ? route('keuangan.perhitungan')
+        : route('preview.keuangan.perhitungan');
+    $buatPembayaranHref = $isAuthKeuangan && Route::has('keuangan.pembayaran.create')
+        ? route('keuangan.pembayaran.create')
+        : route('preview.keuangan.pembayaran.create');
+    $pembayaranHref = $isAuthKeuangan && Route::has('keuangan.pembayaran')
+        ? route('keuangan.pembayaran')
+        : route('preview.keuangan.pembayaran');
+    $laporanHref = $isAuthKeuangan && Route::has('keuangan.laporan')
+        ? route('keuangan.laporan')
+        : route('preview.keuangan.laporan');
+    $showRouteName = $isAuthKeuangan && Route::has('keuangan.pembayaran.show')
+        ? 'keuangan.pembayaran.show'
+        : 'preview.keuangan.pembayaran.show';
 @endphp
 
 @extends('layouts.app')
@@ -107,11 +124,11 @@
         </div>
 
         <div class="dash-header-actions">
-            <a href="{{ route('preview.keuangan.perhitungan') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+            <a href="{{ $perhitunganHref }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                 <x-icon name="calculator" :size="17" />
                 <span>Hitung Pensiun</span>
             </a>
-            <a href="{{ route('preview.keuangan.pembayaran.create') }}" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.65rem;">
+            <a href="{{ $buatPembayaranHref }}" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.65rem;">
                 <x-icon name="plus-circle" :size="17" />
                 <span>Setujui Pencairan</span>
             </a>
@@ -335,7 +352,7 @@
                 <x-icon name="wallet" :size="19" />
                 <span>Ringkasan Alokasi &amp; Realisasi per Kategori</span>
             </h2>
-            <a href="{{ route('preview.keuangan.laporan') }}" class="dash-panel-link">Detail Laporan →</a>
+            <a href="{{ $laporanHref }}" class="dash-panel-link">Detail Laporan →</a>
         </div>
 
         <div class="row g-3">
@@ -366,7 +383,7 @@
                 <x-icon name="history" :size="19" />
                 <span>Rekap Pencairan Terbaru</span>
             </h2>
-            <a href="{{ route('preview.keuangan.pembayaran') }}" class="dash-panel-link">Lihat Semua →</a>
+            <a href="{{ $pembayaranHref }}" class="dash-panel-link">Lihat Semua →</a>
         </div>
 
         <div class="table-responsive">
@@ -407,7 +424,7 @@
                             </td>
                             <td class="text-end fw-bold text-nowrap">{{ $item['jumlah_fmt'] }}</td>
                             <td class="text-end">
-                                <a href="{{ route('preview.keuangan.pembayaran.show', $item['id']) }}" class="btn btn-outline-primary btn-dash-sm">
+                                <a href="{{ route($showRouteName, $item['id']) }}" class="btn btn-outline-primary btn-dash-sm">
                                     Detail
                                 </a>
                             </td>
@@ -426,7 +443,7 @@
                 Terdapat {{ $summary['belum_diajukan_count'] }} hasil perhitungan pensiun belum diajukan dan {{ $summary['disetujui_count'] }} data berstatus Disetujui siap diekspor ke Kantor Pusat.
             </p>
         </div>
-        <a href="{{ route('preview.keuangan.laporan') }}" class="btn btn-warning dash-bottom-banner-btn">
+        <a href="{{ $laporanHref }}" class="btn btn-warning dash-bottom-banner-btn">
             Buka Export Rekap Pusat →
         </a>
     </section>

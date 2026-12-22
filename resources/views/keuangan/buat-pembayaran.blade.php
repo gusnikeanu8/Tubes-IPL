@@ -4,6 +4,13 @@
     $kandidatPembayaran ??= $data['kandidat_pembayaran'];
     $selectedNip = old('nip', request('nip', $kandidatPembayaran[0]['nip'] ?? ''));
     $formAction ??= route('preview.keuangan.pembayaran.store');
+    $isAuthKeuangan = auth()->check();
+    $pembayaranHref = $isAuthKeuangan && Route::has('keuangan.pembayaran')
+        ? route('keuangan.pembayaran')
+        : route('preview.keuangan.pembayaran');
+    $perhitunganHref = $isAuthKeuangan && Route::has('keuangan.perhitungan')
+        ? route('keuangan.perhitungan')
+        : route('preview.keuangan.perhitungan');
 @endphp
 
 @extends('layouts.app')
@@ -26,7 +33,7 @@
             </div>
 
             <div class="dash-header-actions">
-                <a href="{{ route('preview.keuangan.pembayaran') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+                <a href="{{ $pembayaranHref }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                     <x-icon name="arrow-left" :size="17" />
                     <span>Kembali ke Rekap</span>
                 </a>
@@ -78,7 +85,7 @@
                         @enderror
                         <div class="form-text text-muted">
                             Hanya menampilkan pensiunan yang sudah divalidasi HRD (status Aktif) dan memiliki hasil perhitungan UP &amp; UPMK.
-                            <a href="{{ route('preview.keuangan.perhitungan') }}" class="dash-panel-link ms-1">Buka Perhitungan →</a>
+                            <a href="{{ $perhitunganHref }}" class="dash-panel-link ms-1">Buka Perhitungan →</a>
                         </div>
                     </div>
 
@@ -179,7 +186,7 @@
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
-                    <a href="{{ route('preview.keuangan.pembayaran') }}" class="btn btn-outline-primary btn-login-outline px-4" style="min-height: 2.85rem;">
+                    <a href="{{ $pembayaranHref }}" class="btn btn-outline-primary btn-login-outline px-4" style="min-height: 2.85rem;">
                         Batalkan
                     </a>
                     <button type="submit" class="btn btn-warning btn-login-primary px-4" style="min-height: 2.85rem;" @disabled(empty($kandidatPembayaran))>

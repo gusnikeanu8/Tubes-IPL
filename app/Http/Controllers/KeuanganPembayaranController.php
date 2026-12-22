@@ -22,6 +22,64 @@ class KeuanganPembayaranController extends Controller
     ) {}
 
     /**
+     * Menampilkan daftar rekap pencairan bulanan dari database.
+     */
+    public function index(Request $request): View
+    {
+        $rekapList = RekapPencairan::query()
+            ->with(['pensiunan', 'perhitungan.gaji', 'keuangan'])
+            ->orderByDesc('periode_bulan')
+            ->orderByDesc('tanggal_disetujui')
+            ->orderByDesc('id_pencairan')
+            ->get()
+            ->map(static fn (RekapPencairan $rekap): array => self::formatRekapItem($rekap))
+            ->values()
+            ->all();
+
+        return view('keuangan.pembayaran', [
+            'namaPetugas' => $request->user()?->nama ?? 'Petugas Keuangan',
+            'rekapList' => $rekapList,
+        ]);
+    }
+
+    /**
+     * Menampilkan detail satu catatan rekap pencairan beserta rincian perhitungan dan rekening tujuan.
+     */
+    public function show(Request $request, int $id): View
+    {
+        $rekap = RekapPencairan::query()
+            ->with(['pensiunan', 'perhitungan.gaji', 'keuangan'])
+            ->findOrFail($id);
+
+        return view('keuangan.pembayaran-detail', [
+            'namaPetugas' => $request->user()?->nama ?? 'Petugas Keuangan',
+            'trx' => self::formatRekapItem($rekap),
+            'statusAction' => route('keuangan.pembayaran.status', $rekap->id_pencairan),
+        ]);
+    }
+
+    /**
+     * Menampilkan halaman Laporan & Export Rekap Pencairan ke Kantor Pusat dari database.
+     */
+    public function laporan(Request $request): View
+    {
+        $daftarRekap = RekapPencairan::query()
+            ->with(['pensiunan', 'perhitungan.gaji', 'keuangan'])
+            ->orderByDesc('periode_bulan')
+            ->orderByDesc('tanggal_disetujui')
+            ->orderByDesc('id_pencairan')
+            ->get()
+            ->map(static fn (RekapPencairan $rekap): array => self::formatRekapItem($rekap))
+            ->values()
+            ->all();
+
+        return view('keuangan.histori', [
+            'namaPetugas' => $request->user()?->nama ?? 'Petugas Keuangan',
+            'daftarRekap' => $daftarRekap,
+        ]);
+    }
+
+    /**
      * Menampilkan formulir persetujuan daftar pencairan berdasarkan hasil perhitungan di database.
      */
     public function create(): View
@@ -135,6 +193,7 @@ class KeuanganPembayaranController extends Controller
     {
         $periode = trim((string) $request->query('periode', 'all'));
         $status = trim((string) $request->query('status', 'all'));
+        $bank = trim((string) $request->query('bank', 'all'));
 
         $query = RekapPencairan::query()
             ->with(['pensiunan', 'perhitungan', 'keuangan'])
@@ -147,6 +206,12 @@ class KeuanganPembayaranController extends Controller
 
         if ($status !== '' && $status !== 'all') {
             $query->whereRaw('LOWER(status) = ?', [mb_strtolower($status)]);
+        }
+
+        if ($bank !== '' && $bank !== 'all') {
+            $query->whereHas('pensiunan', static function ($pensiunanQuery) use ($bank): void {
+                $pensiunanQuery->whereRaw('LOWER(nama_bank) = ?', [mb_strtolower($bank)]);
+            });
         }
 
         $items = $query->get();
@@ -249,6 +314,77 @@ class KeuanganPembayaranController extends Controller
             'Content-Disposition' => 'attachment; filename="Rekap_Pencairan_'.$periodeSuffix.'.xlsx"',
             'Cache-Control' => 'no-store, no-cache, must-revalidate',
         ]);
+    }
+
+    /**
+     * Memetakan model RekapPencairan beserta relasinya ke struktur array tampilan Keuangan.
+     *
+     * @return array<string, mixed>
+     */
+    public static function formatRekapItem(RekapPencairan $rekap): array
+    {
+        $pensiunan = $rekap->pensiunan;
+        $perhitungan = $rekap->perhitungan;
+        $gaji = $perhitungan?->gaji;
+        $petugas = $rekap->keuangan;
+
+        $up = (float) ($perhitungan?->up ?? 0);
+        $upmk = (float) ($perhitungan?->upmk ?? 0);
+        $jumlah = (float) $rekap->jumlah;
+
+        $bulanMap = [
+            '01' => 'Jan', '02' => 'Feb', '03' => 'Mar', '04' => 'Apr',
+            '05' => 'Mei', '06' => 'Jun', '07' => 'Jul', '08' => 'Agu',
+            '09' => 'Sep', '10' => 'Okt', '11' => 'Nov', '12' => 'Des',
+        ];
+
+        $formatTanggal = static function (?\Carbon\CarbonInterface $date) use ($bulanMap): string {
+            if ($date === null) {
+                return '-';
+            }
+
+            $bulan = $bulanMap[$date->format('m')] ?? $date->format('M');
+
+            return $date->format('d').' '.$bulan.' '.$date->format('Y');
+        };
+
+        $periodeLabel = (string) $rekap->periode_bulan;
+        if (preg_match('/^(\d{4})-(\d{2})$/', $periodeLabel, $matches) === 1) {
+            $periodeLabel = ($bulanMap[$matches[2]] ?? $matches[2]).' '.$matches[1];
+        }
+
+        $tanggalEkspor = $rekap->tanggal_ekspor !== null
+            ? $formatTanggal($rekap->tanggal_ekspor).' '.$rekap->tanggal_ekspor->format('H:i')
+            : 'Belum diekspor';
+
+        return [
+            'id' => (int) $rekap->id_pencairan,
+            'id_perhitungan' => (int) $rekap->id_perhitungan,
+            'nip' => (string) $rekap->nip,
+            'nama' => (string) ($pensiunan?->nama ?? '-'),
+            'golongan' => (string) ($pensiunan?->golongan ?? '-'),
+            'jabatan' => (string) ($gaji?->jabatan ?? '-'),
+            'tanggal_masuk' => $formatTanggal($pensiunan?->tanggal_masuk),
+            'tanggal_pensiunan' => $formatTanggal($pensiunan?->tanggal_pensiunan),
+            'status_pensiunan' => (string) ($pensiunan?->status ?? 'Aktif'),
+            'masa_kerja_bulat' => (int) ($perhitungan?->masa_kerja_bulat ?? 0),
+            'nama_bank' => (string) ($pensiunan?->nama_bank ?? '-'),
+            'nomor_rekening' => (string) ($pensiunan?->nomor_rekening ?? '-'),
+            'nama_pemilik_rekening' => (string) ($pensiunan?->nama_pemilik_rekening ?? ($pensiunan?->nama ?? '-')),
+            'periode_bulan' => (string) $rekap->periode_bulan,
+            'periode_label' => $periodeLabel,
+            'tanggal_iso' => $rekap->tanggal_disetujui?->format('Y-m-d') ?? '',
+            'tanggal' => $formatTanggal($rekap->tanggal_disetujui),
+            'tanggal_ekspor' => $tanggalEkspor,
+            'petugas' => $petugas !== null ? "{$petugas->nama} (#{$petugas->id})" : '-',
+            'up' => $up,
+            'upmk' => $upmk,
+            'jumlah' => $jumlah,
+            'up_fmt' => 'Rp '.number_format($up, 0, ',', '.'),
+            'upmk_fmt' => 'Rp '.number_format($upmk, 0, ',', '.'),
+            'jumlah_fmt' => 'Rp '.number_format($jumlah, 0, ',', '.'),
+            'status' => (string) $rekap->status,
+        ];
     }
 
     /**

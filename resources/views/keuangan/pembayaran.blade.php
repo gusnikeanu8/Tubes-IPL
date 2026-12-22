@@ -11,6 +11,17 @@
     $totalNominalFmt = 'Rp ' . number_format(array_sum(array_column($rekapList, 'jumlah')), 0, ',', '.');
     $periodeOptions = array_values(array_unique(array_column($rekapList, 'periode_bulan')));
     rsort($periodeOptions);
+
+    $isAuthKeuangan = auth()->check();
+    $exportXlsxHref = $isAuthKeuangan && Route::has('keuangan.rekap.export-xlsx')
+        ? route('keuangan.rekap.export-xlsx')
+        : route('preview.keuangan.rekap.export-xlsx');
+    $buatPembayaranHref = $isAuthKeuangan && Route::has('keuangan.pembayaran.create')
+        ? route('keuangan.pembayaran.create')
+        : route('preview.keuangan.pembayaran.create');
+    $showRouteName = $isAuthKeuangan && Route::has('keuangan.pembayaran.show')
+        ? 'keuangan.pembayaran.show'
+        : 'preview.keuangan.pembayaran.show';
 @endphp
 
 @extends('layouts.app')
@@ -35,11 +46,11 @@
 
             <div class="dash-header-actions no-print">
                 <a
-                    href="{{ route('preview.keuangan.rekap.export-xlsx') }}"
+                    href="{{ $exportXlsxHref }}"
                     class="btn btn-outline-primary btn-login-outline px-3"
                     style="min-height: 2.75rem;"
                     data-pay-export-xlsx
-                    data-base-href="{{ route('preview.keuangan.rekap.export-xlsx') }}"
+                    data-base-href="{{ $exportXlsxHref }}"
                 >
                     <x-icon name="file-text" :size="18" />
                     <span>Export Excel (.xlsx)</span>
@@ -48,7 +59,7 @@
                     <x-icon name="printer" :size="18" />
                     <span>Export PDF</span>
                 </button>
-                <a href="{{ route('preview.keuangan.pembayaran.create') }}" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.75rem;">
+                <a href="{{ $buatPembayaranHref }}" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.75rem;">
                     <x-icon name="plus-circle" :size="18" />
                     <span>Setujui Pencairan Baru</span>
                 </a>
@@ -197,7 +208,7 @@
                                 </td>
                                 <td class="text-end text-nowrap no-print">
                                     <a
-                                        href="{{ route('preview.keuangan.pembayaran.show', $row['id']) }}"
+                                        href="{{ route($showRouteName, $row['id']) }}"
                                         class="btn {{ $needsExport ? 'btn-warning' : 'btn-outline-primary' }} btn-dash-sm d-inline-flex align-items-center gap-1"
                                     >
                                         <span>{{ $needsExport ? 'Tinjau' : 'Detail' }}</span>

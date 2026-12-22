@@ -11,6 +11,14 @@
     $totalRekapFmt = 'Rp ' . number_format(array_sum(array_column($daftarRekap, 'jumlah')), 0, ',', '.');
     $periodeOptions = array_values(array_unique(array_column($daftarRekap, 'periode_bulan')));
     rsort($periodeOptions);
+
+    $isAuthKeuangan = auth()->check();
+    $exportXlsxHref = $isAuthKeuangan && Route::has('keuangan.rekap.export-xlsx')
+        ? route('keuangan.rekap.export-xlsx')
+        : route('preview.keuangan.rekap.export-xlsx');
+    $showRouteName = $isAuthKeuangan && Route::has('keuangan.pembayaran.show')
+        ? 'keuangan.pembayaran.show'
+        : 'preview.keuangan.pembayaran.show';
 @endphp
 
 @extends('layouts.app')
@@ -35,11 +43,11 @@
 
             <div class="dash-header-actions no-print">
                 <a
-                    href="{{ route('preview.keuangan.rekap.export-xlsx') }}"
+                    href="{{ $exportXlsxHref }}"
                     class="btn btn-warning btn-login-primary px-3"
                     style="min-height: 2.65rem;"
                     data-report-export-xlsx
-                    data-base-href="{{ route('preview.keuangan.rekap.export-xlsx') }}"
+                    data-base-href="{{ $exportXlsxHref }}"
                 >
                     <x-icon name="file-text" :size="18" />
                     <span>Export Rekap Excel (.xlsx)</span>
@@ -210,7 +218,7 @@
                                 </td>
                                 <td class="small text-muted text-nowrap">{{ $row['petugas'] }}</td>
                                 <td class="text-end no-print">
-                                    <a href="{{ route('preview.keuangan.pembayaran.show', $row['id']) }}" class="btn btn-outline-primary btn-dash-sm">
+                                    <a href="{{ route($showRouteName, $row['id']) }}" class="btn btn-outline-primary btn-dash-sm">
                                         Detail
                                     </a>
                                 </td>

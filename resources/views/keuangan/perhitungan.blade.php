@@ -374,7 +374,7 @@
                                         Simulasikan
                                     </button>
                                     @if (!$isRecorded)
-                                        <a href="{{ route('preview.keuangan.pembayaran.create', ['nip' => $row['nip']]) }}" class="btn btn-warning btn-dash-sm ms-1">
+                                        <a href="{{ auth()->check() && Route::has('keuangan.pembayaran.create') ? route('keuangan.pembayaran.create', ['nip' => $row['nip']]) : route('preview.keuangan.pembayaran.create', ['nip' => $row['nip']]) }}" class="btn btn-warning btn-dash-sm ms-1">
                                             Setujui Pencairan
                                         </a>
                                     @endif

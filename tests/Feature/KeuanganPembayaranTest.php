@@ -174,16 +174,33 @@ class KeuanganPembayaranTest extends TestCase
             'id_keuangan' => $data['keuangan']->id,
         ]);
 
+        $this->get(route('dashboard.keuangan'))->assertRedirect(route('login'));
+        $this->get(route('keuangan.pembayaran'))->assertRedirect(route('login'));
         $this->get(route('keuangan.pembayaran.create'))->assertRedirect(route('login'));
+        $this->get(route('keuangan.pembayaran.show', $rekap->id_pencairan))->assertRedirect(route('login'));
         $this->post(route('keuangan.pembayaran.store'), [])->assertRedirect(route('login'));
         $this->post(route('keuangan.pembayaran.status', $rekap->id_pencairan), [
             'status' => RekapPencairan::STATUS_DIEKSPOR,
         ])->assertRedirect(route('login'));
+        $this->get(route('keuangan.rekening'))->assertRedirect(route('login'));
+        $this->get(route('keuangan.laporan'))->assertRedirect(route('login'));
         $this->get(route('keuangan.rekap.export-xlsx'))->assertRedirect(route('login'));
 
         foreach ([$data['hrd'], $data['userA']] as $nonKeuangan) {
             $this->actingAs($nonKeuangan)
+                ->get(route('dashboard.keuangan'))
+                ->assertForbidden();
+
+            $this->actingAs($nonKeuangan)
+                ->get(route('keuangan.pembayaran'))
+                ->assertForbidden();
+
+            $this->actingAs($nonKeuangan)
                 ->get(route('keuangan.pembayaran.create'))
+                ->assertForbidden();
+
+            $this->actingAs($nonKeuangan)
+                ->get(route('keuangan.pembayaran.show', $rekap->id_pencairan))
                 ->assertForbidden();
 
             $this->actingAs($nonKeuangan)
@@ -194,6 +211,14 @@ class KeuanganPembayaranTest extends TestCase
                 ->post(route('keuangan.pembayaran.status', $rekap->id_pencairan), [
                     'status' => RekapPencairan::STATUS_DIEKSPOR,
                 ])
+                ->assertForbidden();
+
+            $this->actingAs($nonKeuangan)
+                ->get(route('keuangan.rekening'))
+                ->assertForbidden();
+
+            $this->actingAs($nonKeuangan)
+                ->get(route('keuangan.laporan'))
                 ->assertForbidden();
 
             $this->actingAs($nonKeuangan)
@@ -259,7 +284,9 @@ class KeuanganPembayaranTest extends TestCase
                 'jumlah' => 182000000,
             ]);
 
-        $response->assertRedirect(route('keuangan.pembayaran.create'));
+        $rekap = RekapPencairan::query()->firstOrFail();
+
+        $response->assertRedirect(route('keuangan.pembayaran.show', $rekap->id_pencairan));
         $response->assertSessionHas('status', 'Pencairan periode 2026-12 untuk NIP 198501011 berhasil disetujui.');
 
         $this->assertDatabaseHas('rekap_pencairan', [
@@ -369,5 +396,56 @@ class KeuanganPembayaranTest extends TestCase
         $fresh = $rekap->fresh();
         $this->assertSame(RekapPencairan::STATUS_DIEKSPOR, $fresh->status);
         $this->assertNotNull($fresh->tanggal_ekspor);
+    }
+
+    public function test_seluruh_menu_sidebar_keuangan_terhubung_ke_rute_produksi_dan_database(): void
+    {
+        $data = $this->seedFixtures();
+
+        $rekap = RekapPencairan::query()->create([
+            'nip' => $data['pensiunanA']->nip,
+            'id_perhitungan' => $data['perhitunganA']->id_perhitungan,
+            'periode_bulan' => '2026-12',
+            'tanggal_disetujui' => '2026-12-10',
+            'jumlah' => '182000000.00',
+            'status' => RekapPencairan::STATUS_DISETUJUI,
+            'id_keuangan' => $data['keuangan']->id,
+        ]);
+
+        $dashboard = $this->actingAs($data['keuangan'])->get(route('dashboard.keuangan'));
+        $dashboard->assertOk();
+        $dashboard->assertSee(route('keuangan.perhitungan'), false);
+        $dashboard->assertSee(route('keuangan.pembayaran'), false);
+        $dashboard->assertSee(route('keuangan.pembayaran.create'), false);
+        $dashboard->assertSee(route('keuangan.rekening'), false);
+        $dashboard->assertSee(route('keuangan.laporan'), false);
+        $dashboard->assertDontSee('/preview/keuangan', false);
+        $dashboard->assertSee('Farhan Nugraha');
+
+        $daftar = $this->actingAs($data['keuangan'])->get(route('keuangan.pembayaran'));
+        $daftar->assertOk();
+        $daftar->assertSee('Farhan Nugraha');
+        $daftar->assertSee(route('keuangan.pembayaran.show', $rekap->id_pencairan), false);
+        $daftar->assertSee(route('keuangan.rekap.export-xlsx'), false);
+        $daftar->assertDontSee('/preview/keuangan', false);
+
+        $detail = $this->actingAs($data['keuangan'])->get(route('keuangan.pembayaran.show', $rekap->id_pencairan));
+        $detail->assertOk();
+        $detail->assertSee('Farhan Nugraha');
+        $detail->assertSee(route('keuangan.pembayaran.status', $rekap->id_pencairan), false);
+        $detail->assertDontSee('/preview/keuangan', false);
+
+        $rekening = $this->actingAs($data['keuangan'])->get(route('keuangan.rekening'));
+        $rekening->assertOk();
+        $rekening->assertSee('Farhan Nugraha');
+        $rekening->assertSee('Laras Wulandari');
+        $rekening->assertSee('1000000011');
+        $rekening->assertDontSee('/preview/keuangan', false);
+
+        $laporan = $this->actingAs($data['keuangan'])->get(route('keuangan.laporan'));
+        $laporan->assertOk();
+        $laporan->assertSee('Farhan Nugraha');
+        $laporan->assertSee(route('keuangan.rekap.export-xlsx'), false);
+        $laporan->assertDontSee('/preview/keuangan', false);
     }
 }

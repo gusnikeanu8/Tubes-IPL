@@ -4,6 +4,16 @@
     $trx ??= $data['rekap_pencairan'][0];
     $statusSlug = str_replace(' ', '-', strtolower($trx['status']));
     $isExported = strtolower($trx['status']) === 'diekspor ke pusat';
+    $isAuthKeuangan = auth()->check();
+    $pembayaranHref = $isAuthKeuangan && Route::has('keuangan.pembayaran')
+        ? route('keuangan.pembayaran')
+        : route('preview.keuangan.pembayaran');
+    $exportXlsxHref = $isAuthKeuangan && Route::has('keuangan.rekap.export-xlsx')
+        ? route('keuangan.rekap.export-xlsx', ['periode' => $trx['periode_bulan']])
+        : route('preview.keuangan.rekap.export-xlsx', ['periode' => $trx['periode_bulan']]);
+    $statusAction ??= $isAuthKeuangan && Route::has('keuangan.pembayaran.status')
+        ? route('keuangan.pembayaran.status', $trx['id'])
+        : route('preview.keuangan.pembayaran.status', $trx['id']);
 @endphp
 
 @extends('layouts.app')
@@ -25,11 +35,11 @@
         </div>
 
         <div class="dash-header-actions no-print">
-            <a href="{{ route('preview.keuangan.pembayaran') }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+            <a href="{{ $pembayaranHref }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                 <x-icon name="arrow-left" :size="17" />
                 <span>Kembali ke Rekap</span>
             </a>
-            <a href="{{ route('preview.keuangan.rekap.export-xlsx', ['periode' => $trx['periode_bulan']]) }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
+            <a href="{{ $exportXlsxHref }}" class="btn btn-outline-primary btn-login-outline px-3" style="min-height: 2.65rem;">
                 <x-icon name="file-text" :size="17" />
                 <span>Export Excel (.xlsx)</span>
             </a>
@@ -62,7 +72,7 @@
 
         @if (! $isExported)
             <div class="d-flex flex-wrap gap-2 no-print">
-                <form method="POST" action="{{ route('preview.keuangan.pembayaran.status', $trx['id']) }}" class="m-0">
+                <form method="POST" action="{{ $statusAction }}" class="m-0">
                     @csrf
                     <input type="hidden" name="status" value="Diekspor ke Pusat">
                     <button type="submit" class="btn btn-warning btn-login-primary px-3" style="min-height: 2.55rem;">
