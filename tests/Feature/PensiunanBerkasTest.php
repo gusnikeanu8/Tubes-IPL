@@ -147,8 +147,7 @@ class PensiunanBerkasTest extends TestCase
         $this->actingAs($data['userBambang'])
             ->get(route('dashboard.pensiunan'))
             ->assertOk()
-            ->assertSee('Pemberkasan &amp; Verifikasi HRD', false)
-            ->assertSee('1/5 Jenis Terunggah');
+            ->assertDontSee('Pemberkasan &amp; Verifikasi HRD', false);
     }
 
     public function test_validasi_menolak_jenis_tidak_valid_ekstensi_terlarang_dan_ukuran_berlebih(): void

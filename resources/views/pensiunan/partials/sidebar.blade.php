@@ -3,9 +3,6 @@
     $badgeHistori = isset($jumlahHistori) && $jumlahHistori > 0
         ? (string) $jumlahHistori
         : null;
-    $badgeBerkas = isset($jumlahBerkasMenunggu) && $jumlahBerkasMenunggu > 0
-        ? (string) $jumlahBerkasMenunggu
-        : null;
 
     $dashboardHref = auth()->check() && Route::has('dashboard.pensiunan')
         ? route('dashboard.pensiunan')
@@ -34,15 +31,6 @@
                 ? route('pensiunan.histori')
                 : $dashboardHref . '#riwayat-penerimaan',
             'badge' => $badgeHistori,
-        ],
-        [
-            'key' => 'berkas',
-            'label' => 'Pemberkasan',
-            'icon' => 'file-text',
-            'href' => Route::has('pensiunan.berkas.index')
-                ? route('pensiunan.berkas.index')
-                : $dashboardHref . '#status-pemberkasan',
-            'badge' => $badgeBerkas,
         ],
         [
             'key' => 'profil',
