@@ -60,15 +60,12 @@
             </div>
         </header>
 
-        @if (session('status'))
-            <x-alert type="success" :message="session('status')" />
+        @if (session('status') || session('success'))
+            <x-alert type="success" :message="session('status') ?? session('success')" />
         @endif
 
-        @if ($errors->hasAny(['aturan', 'gaji', 'tanggal_masuk', 'tanggal_pensiunan']))
-            <x-alert
-                type="danger"
-                :message="$errors->first('aturan') ?: ($errors->first('gaji') ?: ($errors->first('tanggal_masuk') ?: $errors->first('tanggal_pensiunan')))"
-            />
+        @if (session('error') || $errors->any())
+            <x-alert type="danger" :message="session('error') ?: $errors->first()" />
         @endif
 
         {{-- 3 Kartu Ringkas --}}

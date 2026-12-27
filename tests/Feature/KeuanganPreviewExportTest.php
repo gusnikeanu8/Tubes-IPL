@@ -19,7 +19,8 @@ class KeuanganPreviewExportTest extends TestCase
 
     public function test_preview_persetujuan_otomatis_disetujui_tanpa_input_status(): void
     {
-        $response = $this->from(route('preview.keuangan.pembayaran.create'))
+        $response = $this->followingRedirects()
+            ->from(route('preview.keuangan.pembayaran.create'))
             ->post(route('preview.keuangan.pembayaran.store'), [
                 'nip' => '198501012',
                 'id_perhitungan' => 12,
@@ -28,8 +29,29 @@ class KeuanganPreviewExportTest extends TestCase
                 'jumlah' => 560000000,
             ]);
 
-        $response->assertRedirect(route('preview.keuangan.pembayaran.create'));
-        $response->assertSessionHas('status');
+        $response->assertOk();
+        $response->assertSee('alert-success', false);
+        $response->assertSee('app-alert--success', false);
+        $response->assertDontSee('app-alert--danger', false);
+        $response->assertDontSee('login-alert', false);
+    }
+
+    public function test_preview_persetujuan_gagal_menampilkan_pemberitahuan_merah(): void
+    {
+        $response = $this->followingRedirects()
+            ->from(route('preview.keuangan.pembayaran.create'))
+            ->post(route('preview.keuangan.pembayaran.store'), [
+                'nip' => '198501012',
+                'id_perhitungan' => 12,
+                'periode_bulan' => '2026-13',
+                'tanggal_disetujui' => '2026-12-21',
+                'jumlah' => 0,
+            ]);
+
+        $response->assertOk();
+        $response->assertSee('alert-danger', false);
+        $response->assertSee('app-alert--danger', false);
+        $response->assertDontSee('app-alert--success', false);
     }
 
     public function test_preview_export_xlsx_mengunduh_file_xlsx_murni(): void

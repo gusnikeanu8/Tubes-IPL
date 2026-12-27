@@ -33,6 +33,11 @@
     --bs-primary-rgb: var(--color-ocean-blue-rgb);
     --bs-warning: var(--color-golden-amber);
     --bs-warning-rgb: var(--color-golden-amber-rgb);
+    --bs-success: var(--color-success);
+    --bs-success-rgb: var(--color-success-rgb);
+    --bs-success-text-emphasis: var(--color-success);
+    --bs-success-bg-subtle: rgba(var(--color-success-rgb), 0.1);
+    --bs-success-border-subtle: rgba(var(--color-success-rgb), 0.35);
     --bs-danger: var(--color-error);
     --bs-danger-rgb: var(--color-error-rgb);
     --bs-danger-text-emphasis: var(--color-error);
@@ -452,7 +457,22 @@
     outline-offset: 2px;
 }
 
-.login-alert {
+.app-alert {
+    border-radius: var(--control-radius);
+    font-weight: 600;
+}
+
+.app-alert--success,
+.alert-success {
+    --bs-alert-color: var(--color-success);
+    --bs-alert-bg: rgba(var(--color-success-rgb), 0.1);
+    --bs-alert-border-color: rgba(var(--color-success-rgb), 0.35);
+    border-radius: var(--control-radius);
+}
+
+.login-alert,
+.app-alert--danger,
+.alert-danger {
     --bs-alert-color: var(--color-error);
     --bs-alert-bg: rgba(var(--color-error-rgb), 0.08);
     --bs-alert-border-color: rgba(var(--color-error-rgb), 0.35);

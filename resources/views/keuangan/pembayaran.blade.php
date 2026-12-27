@@ -55,6 +55,14 @@
             </div>
         </header>
 
+        @if (session('status') || session('success'))
+            <x-alert type="success" :message="session('status') ?? session('success')" />
+        @endif
+
+        @if (session('error') || $errors->any())
+            <x-alert type="danger" :message="session('error') ?: $errors->first()" />
+        @endif
+
         {{-- 4 Kartu Ringkas (Status Resmi PRD §8.3: Disetujui & Diekspor ke Pusat) --}}
         <section class="row g-3 mb-4" aria-label="Statistik rekap pencairan">
             <div class="col-6 col-xl-3">

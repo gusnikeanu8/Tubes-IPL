@@ -14,10 +14,19 @@ Route::prefix('preview')->name('preview.')->group(function () {
 
     Route::get('/keuangan/perhitungan', fn () => view('keuangan.perhitungan'))->name('keuangan.perhitungan');
     Route::post('/keuangan/perhitungan', function (Request $request) {
+        $request->validate([
+            'nip' => ['required', 'string'],
+            'tanggal' => ['required', 'date'],
+        ], [
+            'nip.required' => 'NIP pensiunan wajib dipilih.',
+            'tanggal.required' => 'Tanggal perhitungan wajib diisi.',
+            'tanggal.date' => 'Tanggal perhitungan harus berupa tanggal yang valid.',
+        ]);
+
         return redirect()
             ->route('preview.keuangan.perhitungan')
             ->withInput()
-            ->with('status', 'Simulasi pratinjau: hasil perhitungan untuk NIP '.$request->input('nip', '-').' siap disimpan ke perhitungan_pensiun.');
+            ->with('status', 'Simulasi pratinjau: hasil perhitungan untuk NIP '.$request->input('nip', '-').' berhasil disimpan ke perhitungan_pensiun.');
     })->name('keuangan.perhitungan.store');
 
     Route::get('/keuangan/pembayaran', fn () => view('keuangan.pembayaran'))->name('keuangan.pembayaran');

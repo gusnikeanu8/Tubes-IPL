@@ -51,6 +51,14 @@
             </div>
         </header>
 
+        @if (session('status') || session('success'))
+            <x-alert type="success" :message="session('status') ?? session('success')" />
+        @endif
+
+        @if (session('error') || $errors->any())
+            <x-alert type="danger" :message="session('error') ?: $errors->first()" />
+        @endif
+
         {{-- Baris 1: Total Rekap Disetujui + Distribusi Status Pengajuan --}}
         <section class="row g-3 mb-4" aria-label="Ringkasan rekap pencairan ke pusat">
             <div class="col-12 col-lg-5">

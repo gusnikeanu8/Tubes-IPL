@@ -33,8 +33,12 @@
             </div>
         </header>
 
-        @if (session('status'))
-            <x-alert type="success" :message="session('status')" />
+        @if (session('status') || session('success'))
+            <x-alert type="success" :message="session('status') ?? session('success')" />
+        @endif
+
+        @if (session('error') || $errors->any())
+            <x-alert type="danger" :message="session('error') ?: $errors->first()" />
         @endif
 
         <form method="POST" action="{{ $formAction }}" novalidate>
